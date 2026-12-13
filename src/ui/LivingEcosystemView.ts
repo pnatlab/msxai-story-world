@@ -6,6 +6,7 @@ import type { StoryWorldDefinition } from "../world/world.schema";
 import { productIdentity, PRODUCT_COPY } from "../world/productIdentity";
 import { NTS_COPY } from "../nts/content";
 import { MINDHOME_COPY } from "../mindhome/content";
+import { LLI_COPY } from "../lli/content";
 import { MSS_COPY } from "../mss/story";
 
 export class LivingEcosystemView {
@@ -21,6 +22,7 @@ export class LivingEcosystemView {
     visitNts: () => void;
     visitMindHome: () => void;
     visitMss: () => void;
+    visitLli: () => void;
   }, private readonly fallback: boolean) {
     this.element.className = "living-ecosystem";
     this.element.hidden = true;
@@ -51,6 +53,9 @@ export class LivingEcosystemView {
     mindhome.addEventListener("click", actions.visitMindHome); visit.after(mindhome);
     const mss = document.createElement("button"); mss.type = "button"; mss.className = "quiet-button"; mss.dataset.ecosystem = "visit-mss"; mss.hidden = true;
     mss.addEventListener("click", actions.visitMss); mindhome.after(mss);
+    const lli = document.createElement("button");
+    lli.type = "button"; lli.className = "quiet-button"; lli.dataset.ecosystem = "visit-lli"; lli.hidden = true;
+    lli.addEventListener("click", actions.visitLli); mss.after(lli);
   }
   setJourney(state: NutuensaiJourneyState): void { this.journey = state; this.refreshJourney(); }
   focusNutuensaiArrival(): void {
@@ -71,6 +76,11 @@ export class LivingEcosystemView {
     if (!visit.hidden) { visit.focus({ preventScroll: true }); visit.scrollIntoView({ block: "nearest" }); }
     else this.focusHeading();
   }
+  focusVisitLli(): void {
+    const visit = this.element.querySelector<HTMLButtonElement>('[data-ecosystem="visit-lli"]')!;
+    visit.focus({ preventScroll: true });
+    visit.scrollIntoView({ block: "nearest" });
+  }
   private refreshJourney(): void {
     const state = this.journey, copy = NUTUENSAI_JOURNEY_COPY[this.locale];
     const active = Boolean(state && ["requested", "travelling", "recognition"].includes(state.phase));
@@ -86,6 +96,9 @@ export class LivingEcosystemView {
     const mss = this.element.querySelector<HTMLButtonElement>('[data-ecosystem="visit-mss"]')!;
     mss.hidden = this.state.selectedNodeId !== "mss" || active;
     mss.textContent = MSS_COPY[this.locale].visit;
+    const lli = this.element.querySelector<HTMLButtonElement>('[data-ecosystem="visit-lli"]')!;
+    lli.hidden = this.state.selectedNodeId !== "lli" || active;
+    lli.textContent = LLI_COPY[this.locale].visit;
     this.element.querySelectorAll<HTMLButtonElement>(".ecosystem-node, .ecosystem-related button, [data-ecosystem=clear]").forEach(button => { button.disabled = active; });
     this.element.querySelector<HTMLElement>(".ecosystem-detail h2")!.tabIndex = -1;
   }

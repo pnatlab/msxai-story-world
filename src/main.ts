@@ -5,6 +5,8 @@ import "./styles/nts.css";
 import "./styles/mindhome.css";
 import "./styles/mss.css";
 import "./styles/mss-workspace.css";
+import "./styles/lli.css";
+import { LliView } from "./lli/LliView";
 import { MssView } from "./mss/MssView";
 import { MindHomeView } from "./mindhome/MindHomeView";
 import { closedMindHome, type MindHomeState } from "./mindhome/content";
@@ -51,6 +53,7 @@ const nutuensaiJourney = new NutuensaiStoryJourney();
 const nts = new NtsVisitController();
 let mindhomeState = closedMindHome();
 let mssActive = false;
+let lliActive = false;
 let mindhomeGeneration = 0;
 let mindhomeFallback = false;
 let mindhomeDomReady: MindHomeCondition | undefined;
@@ -64,7 +67,7 @@ const webglAvailable = supportsWebGL();
 if (!webglAvailable) nts.setDom(true);
 const feedback = (accepted: boolean): void => { if (accepted) interactionSound.playInteractionSound(); };
 const selectEcosystem = (id?: string): void => {
-  if (nutuensaiJourney.active || nts.active || mindhomeState.active || mssActive) return;
+  if (nutuensaiJourney.active || nts.active || mindhomeState.active || mssActive || lliActive) return;
   nutuensaiJourney.reset(); scene?.releaseNutuensaiJourneyFocus(); feedback(ecosystem.select(id));
 };
 let recognitionTimer: ReturnType<typeof setTimeout> | undefined;
@@ -119,6 +122,7 @@ const ecosystemView = new LivingEcosystemView(STORY_WORLD_V0_1, {
   visitNts: () => enterNts(),
   visitMindHome: () => { void enterMindHome(); },
   visitMss: enterMss,
+  visitLli: enterLli,
 }, !webglAvailable);
 overlay.element.append(ecosystemView.element);
 const ntsView = new NtsView({
@@ -159,6 +163,11 @@ const mssView = new MssView({
   dismiss: () => scene?.resetMssWorkspaceReveal(),
 });
 stage.append(mssView.element);
+const lliView = new LliView({
+  return: returnFromLli, locale: locale => localeController.setLocale(locale),
+  invalidate: () => scene?.refreshLli(),
+});
+stage.append(lliView.element);
 
 if (webglAvailable) {
   scene = new StoryScene(stage, {
@@ -171,6 +180,8 @@ if (webglAvailable) {
     onClearSelection: () => selectEcosystem(),
     onNtsPresence: () => nts.introduce(), onNtsMemory: id => nts.select(id),
     onNtsImageFailure: id => ntsView.imageFailed(id), onNtsPresenceFailure: () => { ntsView.presenceFailed(); if (!scene?.projectNts()) nts.setDom(true); },
+    lliFrame: () => lliView.frame,
+    onLliProjection: points => lliView.project(points),
     onMssVisual: ready => {
       if (!mssActive) return;
       stage.classList.toggle("is-mss-webgl", ready);
@@ -232,7 +243,7 @@ function startNutuensaiStory(source: NutuensaiStorySource, trigger: HTMLButtonEl
 }
 
 function startMindHomeStory(trigger: HTMLButtonElement): void {
-  if (destroyed || mindhomeState.active || mssActive || nts.active || nutuensaiJourney.active || ecosystem.getState().open) return;
+  if (destroyed || mindhomeState.active || mssActive || lliActive || nts.active || nutuensaiJourney.active || ecosystem.getState().open) return;
   mindhomeReturnToLanding = true;
   requestedReturnFocus = trigger;
   feedback(ecosystem.enter());
@@ -241,7 +252,7 @@ function startMindHomeStory(trigger: HTMLButtonElement): void {
 }
 
 function startMssStory(trigger: HTMLButtonElement): void {
-  if (destroyed || mindhomeState.active || mssActive || nts.active || nutuensaiJourney.active || ecosystem.getState().open) return;
+  if (destroyed || mindhomeState.active || mssActive || lliActive || nts.active || nutuensaiJourney.active || ecosystem.getState().open) return;
   mssReturnToLanding = true;
   requestedReturnFocus = trigger;
   feedback(ecosystem.enter());
@@ -285,12 +296,35 @@ function enterNts(): void {
 }
 
 function refreshSceneActivity(): void {
-  scene?.setActive(visible && (mssActive || mindhomeState.active || nts.active || !(ecosystem.getState().open ? ecosystem.getState().listOpen : controller.getState().storyListOpen)));
+  scene?.setActive(visible && (lliActive || mssActive || mindhomeState.active || nts.active || !(ecosystem.getState().open ? ecosystem.getState().listOpen : controller.getState().storyListOpen)));
+}
+
+function enterLli(): void {
+  const state = ecosystem.getState();
+  if (destroyed || lliActive || mssActive || mindhomeState.active || nts.active || nutuensaiJourney.active || !state.open || state.selectedNodeId !== "lli") return;
+  lliActive = true;
+  overlay.element.inert = overlay.element.hidden = true;
+  stage.classList.add("is-lli");
+  lliView.open();
+  void scene?.enterLli();
+  refreshSceneActivity();
+}
+
+function returnFromLli(): void {
+  if (!lliActive) return;
+  lliActive = false;
+  lliView.close();
+  stage.classList.remove("is-lli");
+  scene?.returnFromLli();
+  overlay.element.inert = overlay.element.hidden = false;
+  ecosystemView.render(ecosystem.getState());
+  ecosystemView.focusVisitLli();
+  refreshSceneActivity();
 }
 
 function enterMss(): void {
   const state = ecosystem.getState();
-  if (destroyed || mssActive || mindhomeState.active || nts.active || nutuensaiJourney.active || !state.open || state.selectedNodeId !== "mss") return;
+  if (destroyed || lliActive || mssActive || mindhomeState.active || nts.active || nutuensaiJourney.active || !state.open || state.selectedNodeId !== "mss") return;
   mssActive = true;
   overlay.element.inert = true;
   overlay.element.hidden = true;
@@ -317,7 +351,7 @@ function returnFromMss(): void {
 }
 
 async function enterMindHome(): Promise<void> {
-  if (destroyed || mindhomeState.active || mssActive || nts.active || nutuensaiJourney.active || !ecosystem.getState().open || ecosystem.getState().selectedNodeId !== "mindhome") return;
+  if (destroyed || mindhomeState.active || mssActive || lliActive || nts.active || nutuensaiJourney.active || !ecosystem.getState().open || ecosystem.getState().selectedNodeId !== "mindhome") return;
   const generation = ++mindhomeGeneration;
   mindhomeFallback = !scene; mindhomeDomReady = undefined; mindhomeDomFailed = undefined;
   mindhomeState = { ...closedMindHome(), active: true, phase: "loading" };
@@ -426,10 +460,15 @@ const stopVisibilityObserver = observeDocumentVisibility((nextVisible) => {
   if (nextVisible) advanceNutuensaiJourney();
   if (nextVisible) advanceNts();
 });
-const unsubscribeLocale = localeController.subscribe((locale) => { overlay.setLocale(locale); ecosystemView.setLocale(locale); ntsView.setLocale(locale); mindhomeView.setLocale(locale); mssView.setLocale(locale); opening.setLocale(locale); });
+const unsubscribeLocale = localeController.subscribe((locale) => { overlay.setLocale(locale); ecosystemView.setLocale(locale); ntsView.setLocale(locale); mindhomeView.setLocale(locale); mssView.setLocale(locale); lliView.setLocale(locale); opening.setLocale(locale); });
 
 const onKeyDown = (event: KeyboardEvent): void => {
   if (event.key !== "Escape") return;
+  if (lliActive) {
+    event.preventDefault(); event.stopImmediatePropagation();
+    if (!lliView.overview()) returnFromLli();
+    return;
+  }
   if (mssActive) {
     event.preventDefault(); event.stopImmediatePropagation();
     if (!mssView.dismissWorkspace()) returnFromMss();
@@ -463,6 +502,7 @@ function destroy(): void {
   unsubscribeNts(); nts.dispose(); ntsView.dispose();
   ++mindhomeGeneration; mindhomeView.dispose();
   mssView.dispose();
+  lliView.close();
   opening.dispose();
   unsubscribe();
   unsubscribeEcosystem();

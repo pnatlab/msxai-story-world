@@ -11,6 +11,9 @@ import type { NtsState } from "../nts/visitState";
 import type { MemoryId } from "../nts/content";
 import type { MindHomePresentation } from "../mindhome/MindHomePresentation";
 import type { ImageRect, MindHomeCondition } from "../mindhome/registration";
+import type { LliPresentation } from "../lli/LliPresentation";
+import type { Star } from "../lli/content";
+import type { MapBounds, Projection } from "../lli/constellation";
 import type { MssPresentation } from "../mss/MssPresentation";
 import { workspaceMotion } from "../mss/workspaceMotion";
 
@@ -39,6 +42,7 @@ export interface SceneInspection {
   readonly livingEcosystem: LivingEcosystemPresentation["inspection"];
   readonly nts?: NtsPresentation["inspection"];
   readonly mindhome?: MindHomePresentation["inspection"] & { imageBounds?: ImageRect };
+  readonly lli?: LliPresentation["inspection"];
   readonly mss?: MssPresentation["inspection"] & { drawCalls: number };
   readonly gpu: { geometries: number; textures: number };
 }
@@ -53,6 +57,8 @@ export interface StorySceneOptions {
   readonly onNtsMemory?: (id: MemoryId) => void;
   readonly onNtsImageFailure?: (id: MemoryId) => void;
   readonly onNtsPresenceFailure?: () => void;
+  readonly lliFrame: () => { map: MapBounds; selected?: Star };
+  readonly onLliProjection: (points?: Projection) => void;
   readonly onMssVisual?: (ready: boolean) => void;
   readonly onMssOrbPosition?: (x: number, y: number) => void;
   readonly onMssWorkspaceRevealed?: () => void;
@@ -126,6 +132,8 @@ export class StoryScene {
   private mindhomeBounds?: () => ImageRect;
   private mindhomeReturnCamera?: CameraState;
   private mindhomeReturnPortrait = false;
+  private lli?: LliPresentation;
+  private lliVisit?: { portrait: boolean; camera: CameraState };
   private mss?: MssPresentation;
   private mssVisit?: {
     progress: number;
@@ -255,7 +263,7 @@ export class StoryScene {
 
   /** Reuse this renderer, while the photograph keeps its own fixed image-space camera. */
   public async enterMindHome(bounds: () => ImageRect): Promise<boolean> {
-    if (!this.ecosystem.isOpen || this.nts || this.mindhomeActive || this.mssVisit) return false;
+    if (!this.ecosystem.isOpen || this.nts || this.mindhomeActive || this.mssVisit || this.lliVisit) return false;
     const generation = ++this.mindhomeGeneration;
     this.mindhomeActive = true; this.mindhomeBounds = bounds;
     this.mindhomeReturnPortrait = this.lastPortrait;
@@ -295,18 +303,46 @@ export class StoryScene {
     this.mindhomeReturnCamera = undefined; this.requestRender();
   }
 
-  /** The cinematic camera is local to this pass. The ecosystem camera is suspended in place. */
-  public async enterMss(): Promise<void> {
-    if (!this.ecosystem.isOpen || this.nts || this.mindhomeActive || this.mssVisit) return;
+  private suspendEcosystem(id: string) {
     const camera: CameraState = {
-      id: "mss-return", position: this.camera.position.toArray(), target: this.director.target.toArray(),
+      id, position: this.camera.position.toArray(), target: this.director.target.toArray(),
       fov: this.camera.fov, durationMs: 0, allowManualControl: true,
     };
-    const visit = { progress: 0, portrait: this.lastPortrait, camera, visual: false };
-    this.mssVisit = visit;
     this.allowManualControl = false;
     this.director.moveTo({ ...camera, allowManualControl: false }, true);
     this.pointerStart = undefined;
+    return { portrait: this.lastPortrait, camera };
+  }
+
+  public async enterLli(): Promise<void> {
+    if (!this.ecosystem.isOpen || this.nts || this.mindhomeActive || this.mssVisit || this.lliVisit) return;
+    const visit = this.suspendEcosystem("lli-return");
+    this.lliVisit = visit;
+    try {
+      const { LliPresentation } = await import("../lli/LliPresentation");
+      if (this.disposed || this.lliVisit !== visit) return;
+      this.lli = new LliPresentation();
+      this.requestRender();
+    } catch {
+      if (this.lliVisit === visit) this.options.onLliProjection();
+    }
+  }
+
+  public refreshLli(): void { if (this.lliVisit) this.requestRender(); }
+
+  public returnFromLli(): void {
+    const visit = this.lliVisit;
+    if (!visit) return;
+    this.lliVisit = undefined;
+    this.lli?.dispose();
+    this.lli = undefined;
+    this.resumeEcosystem(visit);
+  }
+
+  public async enterMss(): Promise<void> {
+    if (!this.ecosystem.isOpen || this.nts || this.mindhomeActive || this.mssVisit || this.lliVisit) return;
+    const visit = { ...this.suspendEcosystem("mss-return"), progress: 0, visual: false };
+    this.mssVisit = visit;
     try {
       const { MssPresentation } = await import("../mss/MssPresentation");
       if (this.disposed || this.mssVisit !== visit) return;
@@ -345,6 +381,10 @@ export class StoryScene {
     this.mssVisit = undefined;
     this.mss?.dispose();
     this.mss = undefined;
+    this.resumeEcosystem(visit);
+  }
+
+  private resumeEcosystem(visit: { portrait: boolean; camera: CameraState }): void {
     this.ecosystem.resize(this.lastPortrait);
     const pose = visit.portrait === this.lastPortrait ? visit.camera : ecosystemCamera(this.lastPortrait);
     this.allowManualControl = true;
@@ -363,6 +403,7 @@ export class StoryScene {
 
   private readonly onContextLost = (): void => {
     this.contextLost = true;
+    if (this.lliVisit) this.options.onLliProjection();
     if (this.mssVisit?.revealAt !== undefined) this.mssVisit.revealDone = true;
     this.setMssVisual(false);
   };
@@ -373,7 +414,7 @@ export class StoryScene {
   };
 
   public async enterNts(): Promise<void> {
-    if (!this.ecosystem.isOpen || this.nts || this.mindhomeActive || this.mssVisit) return;
+    if (!this.ecosystem.isOpen || this.nts || this.mindhomeActive || this.mssVisit || this.lliVisit) return;
     const generation = ++this.ntsGeneration;
     this.ntsLoadFailed = false;
     this.allowManualControl = false; this.director.controls.enabled = false;
@@ -471,6 +512,7 @@ export class StoryScene {
       if (mesh.geometry) geometries.add(mesh.geometry);
       if (mesh.material) (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach((m) => materials.add(m));
     };
+    this.lli?.scene.traverse(countResources);
     this.scene.traverse(countResources); this.mindhome?.scene.traverse(countResources); this.mss?.scene.traverse(countResources);
     this.relationshipVisuals.forEach(({ group }) => group.traverse((object) => {
       if ((object as THREE.Mesh).isMesh) transportObjectCount += 1;
@@ -502,6 +544,7 @@ export class StoryScene {
       livingEcosystem: this.ecosystem.inspection,
       nts: this.nts?.inspection,
       mindhome: this.mindhomeInspection,
+      lli: this.lli?.inspection,
       mss: this.mss ? { ...this.mss.inspection, drawCalls: this.renderer.info.render.calls } : undefined,
       gpu: { geometries: this.renderer.info.memory.geometries, textures: this.renderer.info.memory.textures },
     };
@@ -512,6 +555,7 @@ export class StoryScene {
     this.disposed = true;
     ++this.ntsGeneration; this.nts?.dispose(); this.nts = undefined;
     ++this.mindhomeGeneration; this.mindhome?.dispose(); this.mindhome = undefined;
+    this.lliVisit = undefined; this.lli?.dispose(); this.lli = undefined;
     this.mssVisit = undefined; this.mss?.dispose(); this.mss = undefined;
     this.setActive(false);
     this.resizeObserver.disconnect();
@@ -980,6 +1024,20 @@ export class StoryScene {
   private readonly renderFrame = (now: number): void => {
     this.animationFrame = undefined;
     if (!this.active || this.disposed) return;
+    if (this.lliVisit) {
+      if (!this.lli || this.contextLost) return;
+      const { map, selected } = this.options.lliFrame();
+      if (!map.width || !map.height) return;
+      const width = this.container.clientWidth, height = this.container.clientHeight;
+      const moving = this.lli.update(now, width, height, this.renderer.getPixelRatio(), map, selected, this.reducedMotion);
+      this.renderer.setScissorTest(false);
+      this.renderer.setViewport(0, 0, width, height);
+      this.renderer.render(this.lli.scene, this.lli.camera);
+      this.renderCount++;
+      this.options.onLliProjection(this.lli.projection);
+      if (moving) this.requestRender();
+      return;
+    }
     if (this.mssVisit) {
       if (!this.mss || this.contextLost) return;
       const visit = this.mssVisit;
@@ -1080,7 +1138,7 @@ export class StoryScene {
     this.camera.updateProjectionMatrix();
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     this.renderer.setSize(width, height, false);
-    if (this.mindhomeActive || this.mssVisit) {
+    if (this.mindhomeActive || this.mssVisit || this.lliVisit) {
       // Destination projection is independent of the suspended ecosystem camera.
     } else if (this.nts?.active) {
       this.camera.clearViewOffset(); this.nts.resize(portrait, this.reducedMotion);
@@ -1107,12 +1165,12 @@ export class StoryScene {
   }
 
   private readonly onPointerDown = (event: PointerEvent): void => {
-    if (this.mindhomeActive || this.mssVisit) return;
+    if (this.mindhomeActive || this.mssVisit || this.lliVisit) return;
     this.pointerStart = new THREE.Vector2(event.clientX, event.clientY);
   };
 
   private readonly onPointerMove = (event: PointerEvent): void => {
-    if (this.mindhomeActive || this.mssVisit) return;
+    if (this.mindhomeActive || this.mssVisit || this.lliVisit) return;
     if (this.ntsState?.phase !== "closed" && this.ntsState) return;
     if (this.director.controls.enabled) {
       this.manualInteractionUntil = performance.now() + 260;
@@ -1132,7 +1190,7 @@ export class StoryScene {
   };
 
   private readonly onPointerUp = (event: PointerEvent): void => {
-    if (this.mindhomeActive || this.mssVisit) return;
+    if (this.mindhomeActive || this.mssVisit || this.lliVisit) return;
     const start = this.pointerStart;
     this.pointerStart = undefined;
     if (!start || start.distanceTo(new THREE.Vector2(event.clientX, event.clientY)) > 8 || this.director.isTransitioning) return;
