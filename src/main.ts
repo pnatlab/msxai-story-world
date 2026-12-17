@@ -166,6 +166,9 @@ stage.append(mssView.element);
 const lliView = new LliView({
   return: returnFromLli, locale: locale => localeController.setLocale(locale),
   invalidate: () => scene?.refreshLli(),
+  activate: () => scene?.activateLli() ?? false,
+  orbit: input => scene?.orbitLli(input),
+  overview: () => scene?.overviewLli(),
 });
 stage.append(lliView.element);
 
@@ -181,7 +184,8 @@ if (webglAvailable) {
     onNtsPresence: () => nts.introduce(), onNtsMemory: id => nts.select(id),
     onNtsImageFailure: id => ntsView.imageFailed(id), onNtsPresenceFailure: () => { ntsView.presenceFailed(); if (!scene?.projectNts()) nts.setDom(true); },
     lliFrame: () => lliView.frame,
-    onLliProjection: points => lliView.project(points),
+    onLliProjection: (points, manual) => lliView.project(points, manual),
+    onLliExpanded: () => lliView.finishExpansion(),
     onMssVisual: ready => {
       if (!mssActive) return;
       stage.classList.toggle("is-mss-webgl", ready);
@@ -305,7 +309,7 @@ function enterLli(): void {
   lliActive = true;
   overlay.element.inert = overlay.element.hidden = true;
   stage.classList.add("is-lli");
-  lliView.open();
+  lliView.open(Boolean(scene) && !prefersReducedMotion());
   void scene?.enterLli();
   refreshSceneActivity();
 }

@@ -11,7 +11,8 @@ import type { NtsState } from "../nts/visitState";
 import type { MemoryId } from "../nts/content";
 import type { MindHomePresentation } from "../mindhome/MindHomePresentation";
 import type { ImageRect, MindHomeCondition } from "../mindhome/registration";
-import type { LliPresentation } from "../lli/LliPresentation";
+import type { LliPresentation, LliPhase } from "../lli/LliPresentation";
+import type { OrbitInput } from "../lli/orbit";
 import type { Star } from "../lli/content";
 import type { MapBounds, Projection } from "../lli/constellation";
 import type { MssPresentation } from "../mss/MssPresentation";
@@ -57,8 +58,9 @@ export interface StorySceneOptions {
   readonly onNtsMemory?: (id: MemoryId) => void;
   readonly onNtsImageFailure?: (id: MemoryId) => void;
   readonly onNtsPresenceFailure?: () => void;
-  readonly lliFrame: () => { map: MapBounds; selected?: Star };
-  readonly onLliProjection: (points?: Projection) => void;
+  readonly lliFrame: () => { map: MapBounds; source: MapBounds; selected?: Star; phase: LliPhase };
+  readonly onLliProjection: (points?: Projection, manual?: boolean) => void;
+  readonly onLliExpanded: () => void;
   readonly onMssVisual?: (ready: boolean) => void;
   readonly onMssOrbPosition?: (x: number, y: number) => void;
   readonly onMssWorkspaceRevealed?: () => void;
@@ -133,7 +135,7 @@ export class StoryScene {
   private mindhomeReturnCamera?: CameraState;
   private mindhomeReturnPortrait = false;
   private lli?: LliPresentation;
-  private lliVisit?: { portrait: boolean; camera: CameraState };
+  private lliVisit?: { portrait: boolean; camera: CameraState; approachUntil: number };
   private mss?: MssPresentation;
   private mssVisit?: {
     progress: number;
@@ -316,8 +318,16 @@ export class StoryScene {
 
   public async enterLli(): Promise<void> {
     if (!this.ecosystem.isOpen || this.nts || this.mindhomeActive || this.mssVisit || this.lliVisit) return;
-    const visit = this.suspendEcosystem("lli-return");
+    const visit = { ...this.suspendEcosystem("lli-return"), approachUntil: performance.now() + 680 };
     this.lliVisit = visit;
+    if (!this.reducedMotion && !this.contextLost) {
+      const node = this.nodeVisuals.get("lli")!.group.position;
+      const direction = this.camera.position.clone().sub(node).normalize();
+      const position = node.clone().addScaledVector(direction, 4);
+      this.director.moveTo({ id: "lli-approach", position: position.toArray(), target: node.toArray(),
+        fov: 38, durationMs: 680, allowManualControl: false });
+      this.requestRender();
+    }
     try {
       const { LliPresentation } = await import("../lli/LliPresentation");
       if (this.disposed || this.lliVisit !== visit) return;
@@ -326,6 +336,22 @@ export class StoryScene {
     } catch {
       if (this.lliVisit === visit) this.options.onLliProjection();
     }
+  }
+
+  public activateLli(): boolean {
+    this.refreshLli();
+    return !!this.lli && !this.contextLost && !this.reducedMotion;
+  }
+
+  public orbitLli(input: OrbitInput): void {
+    if (!this.lli || this.contextLost) return;
+    this.lli.orbit(input);
+    this.refreshLli();
+  }
+
+  public overviewLli(): void {
+    this.lli?.overview();
+    this.refreshLli();
   }
 
   public refreshLli(): void { if (this.lliVisit) this.requestRender(); }
@@ -403,7 +429,10 @@ export class StoryScene {
 
   private readonly onContextLost = (): void => {
     this.contextLost = true;
-    if (this.lliVisit) this.options.onLliProjection();
+    if (this.lliVisit) {
+      this.options.onLliProjection();
+      this.options.onLliExpanded();
+    }
     if (this.mssVisit?.revealAt !== undefined) this.mssVisit.revealDone = true;
     this.setMssVisual(false);
   };
@@ -1025,17 +1054,28 @@ export class StoryScene {
     this.animationFrame = undefined;
     if (!this.active || this.disposed) return;
     if (this.lliVisit) {
-      if (!this.lli || this.contextLost) return;
-      const { map, selected } = this.options.lliFrame();
-      if (!map.width || !map.height) return;
+      const { map, source, selected, phase } = this.options.lliFrame();
+      if (this.contextLost) return;
+      if (!this.reducedMotion && phase === "gateway" && now < this.lliVisit.approachUntil) {
+        this.director.update(now, false);
+        this.renderer.setClearColor(this.overviewBackground);
+        this.renderer.render(this.scene, this.camera);
+        this.renderCount++;
+        this.requestRender();
+        return;
+      }
+      if (!this.lli || !map.width || !map.height) return;
       const width = this.container.clientWidth, height = this.container.clientHeight;
-      const moving = this.lli.update(now, width, height, this.renderer.getPixelRatio(), map, selected, this.reducedMotion);
+      const moving = this.lli.update(now, width, height, this.renderer.getPixelRatio(), map, selected, this.reducedMotion, phase, source);
       this.renderer.setScissorTest(false);
       this.renderer.setViewport(0, 0, width, height);
       this.renderer.render(this.lli.scene, this.lli.camera);
       this.renderCount++;
-      this.options.onLliProjection(this.lli.projection);
-      if (moving) this.requestRender();
+      this.options.onLliProjection(this.lli.projection, this.lli.manuallyPositioned);
+      if (phase === "expanding" && !moving) {
+        this.options.onLliExpanded();
+        this.requestRender();
+      } else if (moving) this.requestRender();
       return;
     }
     if (this.mssVisit) {

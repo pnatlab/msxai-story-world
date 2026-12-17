@@ -1,6 +1,10 @@
 export const LLI_COPY = {
   en: {
     visit: "Visit LLI Story", back: "Return", language: "Language", overview: "Overview",
+    invitation: "Before words become meaning.", breath: "Take a gentle breath, if you wish.",
+    enter: "Enter the universe of meaning", theme: "From Intention to Universe",
+    narrative: "A universe of meaning begins with human intention.", domains: "Choose a domain",
+    orbit: "Drag to orbit · Scroll or pinch to zoom", keys: "Use arrow keys to orbit, plus and minus to zoom, and Home to reset.",
     title: ["The Universe", "Behind Language"],
     anchor: "Beyond words. Toward intention.",
     definition: "Large Language Intention (LLI) is an intention-first alignment framework that interprets contextual meaning, calibrates responses to available evidence, and preserves meaningful human agency across domains.",
@@ -9,6 +13,10 @@ export const LLI_COPY = {
   },
   th: {
     visit: "เยี่ยมชมเรื่องราว LLI", back: "กลับ", language: "ภาษา", overview: "ภาพรวม",
+    invitation: "ก่อนถ้อยคำจะก่อตัวเป็นความหมาย", breath: "ลองหายใจสบาย ๆ สักครั้ง",
+    enter: "เข้าสู่จักรวาลแห่งความหมาย", theme: "จากเจตนาสู่จักรวาล",
+    narrative: "จักรวาลแห่งความหมาย เริ่มต้นจากเจตนาของมนุษย์", domains: "เลือกโดเมน",
+    orbit: "ลากเพื่อหมุน · เลื่อนหรือจีบนิ้วเพื่อซูม", keys: "ใช้ปุ่มลูกศรเพื่อหมุน ปุ่มบวกและลบเพื่อซูม และ Home เพื่อกลับสู่ภาพรวม",
     title: ["จักรวาล", "เบื้องหลังภาษา"],
     anchor: "ก้าวพ้นถ้อยคำ สู่เจตนา",
     definition: "LLI คือกรอบการทำความเข้าใจเจตนาของมนุษย์ผ่านความหมายและบริบทที่สะสมร่วมกัน เพื่อให้ AI สามารถตอบสนองได้อย่างสอดคล้องกับหลักฐาน สถานการณ์ และอำนาจในการกำหนดชีวิตของมนุษย์",

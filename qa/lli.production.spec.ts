@@ -14,7 +14,8 @@ async function enter(page: Page) {
 }
 
 async function checkLayout(page: Page) {
-  const issues = await page.locator(".lli-body").evaluate(body => {
+  await expect(page.locator(".lli-gateway")).toBeHidden();
+  await expect.poll(() => page.locator(".lli-body").evaluate(body => {
     const issues: string[] = [];
     const fits = (rect: DOMRect) => rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight;
     if (body.scrollWidth > body.clientWidth || document.documentElement.scrollWidth > innerWidth) issues.push("overflow");
@@ -32,8 +33,7 @@ async function checkLayout(page: Page) {
     const copy = body.querySelector(".lli-selection:not([hidden]) p, .lli-definition[aria-hidden=false] p")!;
     if (!fits(copy.getBoundingClientRect())) issues.push("reading");
     return issues;
-  });
-  expect(issues).toEqual([]);
+  })).toEqual([]);
   await expect(page.locator('[data-lli="return"]')).toBeInViewport({ ratio: 1 });
 }
 
@@ -42,6 +42,19 @@ test("built galaxy preserves bilingual reading, focus, navigation and star hit a
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
   await enter(page);
+  const sizes = [[1440,900], [1280,800], [390,844], [375,667], [844,390]];
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    for (const locale of ["en", "th"] as const) {
+      await page.locator(`[data-lli-locale="${locale}"]`).click();
+      await expect(page.locator('[data-lli="enter"]')).toBeInViewport({ ratio: 1 });
+      await page.screenshot({ path: info.outputPath(`${width}x${height}-${locale}-gateway.png`) });
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.locator('[data-lli-locale="en"]').click();
+  await page.locator('[data-lli="enter"]').click();
+  await expect(page.locator(".lli-destination")).toHaveAttribute("data-lli-phase", "galaxy");
   for (const [width, height] of [[1440,900], [1280,800], [390,844], [375,667], [844,390]]) {
     await page.setViewportSize({ width, height });
     for (const locale of ["en", "th"] as const) {
@@ -76,10 +89,12 @@ test("touch entry, domain selection and exit from the mobile ecosystem", async (
   try {
     const page = await context.newPage();
     await enter(page);
+    await page.locator('[data-lli="core"]').tap();
+    await expect(page.locator(".lli-destination")).toHaveAttribute("data-lli-phase", "galaxy");
     await page.locator('[data-lli-star="personal"]').tap();
-    await expect(page.locator(".lli-selection p")).toHaveText("Shared meaning grows through context.");
+    await expect(page.locator(".lli-selection p:first-of-type")).toHaveText("Shared meaning grows through context.");
     await page.locator('[data-lli-locale="th"]').tap();
-    await expect(page.locator(".lli-selection p")).toHaveText("ความหมายร่วมกันเติบโตผ่านบริบท");
+    await expect(page.locator(".lli-selection p:first-of-type")).toHaveText("ความหมายร่วมกันเติบโตผ่านบริบท");
     await page.locator('[data-lli="return"]').tap();
     await expect(page.locator(visit)).toBeFocused();
     await page.screenshot({ path: info.outputPath("mobile-return.png") });
@@ -105,6 +120,47 @@ test("Visit remains fully exposed before entry in short landscape and mobile fal
     await page.screenshot({ path: info.outputPath(fallback ? "fallback-entry.png" : "landscape-entry.png") });
     await page.locator(visit).click();
     await expect(page.locator(".lli-destination")).toHaveAttribute("data-renderer", fallback ? "fallback" : "webgl");
+    await page.screenshot({ path: info.outputPath(fallback ? "fallback-gateway.png" : "reduced-motion-gateway.png") });
+    await page.locator('[data-lli="enter"]').press("Space");
+    await expect(page.locator(".lli-destination")).toHaveAttribute("data-lli-phase", "galaxy");
     await checkLayout(page);
+    await page.screenshot({ path: info.outputPath(fallback ? "fallback-galaxy.png" : "reduced-motion-galaxy.png") });
   }
+});
+
+test("record the approach, expansion and a complete orbit in the built destination", async ({ page }, info) => {
+  const entry = async () => {
+    await page.addInitScript(key => sessionStorage.setItem(key, "seen"), FOUNDATIONAL_SESSION_KEY);
+    await page.goto("./");
+    await page.locator('.entry-card [data-action="living-ecosystem"]').click();
+    await page.locator('.ecosystem-labels [data-ecosystem-node="lli"]').click();
+  };
+  await entry();
+  await page.locator(visit).click();
+  await expect(page.locator(".lli-destination")).toHaveAttribute("data-renderer", "webgl");
+  await page.waitForTimeout(500);
+  await page.locator('[data-lli="core"]').screenshot({ path: info.outputPath("intention-core.png") });
+  await page.locator('[data-lli="enter"]').click();
+  await expect(page.locator(".lli-destination")).toHaveAttribute("data-lli-phase", "expanding");
+  await page.waitForTimeout(1800);
+  await page.screenshot({ path: info.outputPath("expansion.png") });
+  await expect(page.locator(".lli-destination")).toHaveAttribute("data-lli-phase", "galaxy");
+  await page.waitForTimeout(600);
+  const map = (await page.locator(".lli-map").boundingBox())!;
+  const x = map.x + map.width*.88;
+  const y = map.y + map.height*.5;
+  await page.mouse.move(x,y);
+  await page.mouse.down();
+  // 520 px corresponds to one revolution. Sample the physically different views along it.
+  for (let i = 1; i <= 4; i++) {
+    await page.mouse.move(x-i*131, y, { steps: 32 });
+    await page.waitForTimeout(275);
+    if (i < 3) await page.screenshot({ path: info.outputPath(i === 1 ? "orbit-side.png" : "orbit-rear.png") });
+  }
+  await page.mouse.up();
+  await expect(page.locator(".lli-selection")).toBeHidden();
+  await page.locator('[data-lli="overview"]').click();
+  await page.waitForTimeout(780);
+  await page.locator('[data-lli="return"]').click();
+  await expect(page.locator(visit)).toBeFocused();
 });

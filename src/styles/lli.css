@@ -206,3 +206,140 @@
   .lli-reading { margin-top: .75rem; }
   .lli-guide { margin-top: 0; }
 }
+
+/* LLI-local typography. Licensed webfont assets can replace these local fallbacks. */
+.lli-destination { font-family: Inter, system-ui, sans-serif; font-weight: 400; }
+.lli-destination:lang(th) { font-family: Anuphan, system-ui, "Thonburi", sans-serif; }
+.lli-heading h1, .lli-selection p { font-family: inherit; font-weight: 400; }
+.lli-heading h1 { font-size: clamp(2rem, 4.35vw, 4.9rem); line-height: 1.13; }
+.lli-heading h1 em { font-style: normal; }
+.lli-heading p { letter-spacing: .12em; }
+.lli-destination :is(button, select, .lli-map):focus-visible { outline: 2px solid #c7efff; outline-offset: 3px; }
+.lli-destination button { -webkit-tap-highlight-color: transparent; }
+.lli-map button, .lli-core { user-select: none; }
+.lli-reading ::selection { background: #204969; color: #fff; }
+.lli-guide { gap: .35rem .85rem; flex-wrap: wrap; min-height: 44px; height: auto; }
+.lli-hint { flex-basis: 100%; }
+.lli-guide button { min-width: 44px; }
+.lli-hint::before { content: none; }
+.lli-domain-picker select {
+  font: inherit;
+  color: #e4f5ff;
+  background: #0a172b;
+  border: 1px solid #58758e;
+  border-radius: .5rem;
+  min-height: 44px;
+  padding-inline: .5rem;
+  max-width: 100%;
+}
+.lli-domain-picker { display: none; }
+.lli-map:has(.is-occluded) ~ .lli-guide .lli-domain-picker,
+.lli-map:focus-within ~ .lli-guide .lli-domain-picker,
+.lli-guide:focus-within .lli-domain-picker { display: inline-flex; }
+.lli-guide:has(.lli-domain-picker:focus-within) { position: relative; }
+.lli-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.lli-destination[data-renderer=webgl] .lli-map { cursor: grab; touch-action: none; overflow: clip; }
+.lli-destination .lli-map.is-dragging, .lli-map.is-dragging button { cursor: grabbing; }
+.lli-map .is-occluded { visibility: hidden; }
+.lli-map line.lit { stroke: #c4edff; }
+[data-lli-star] { font-weight: 450; }
+[data-lli-star="human"] { font-weight: 500; }
+[data-lli-star][aria-pressed="true"] { font-weight: 500; }
+[data-lli-star] i {
+  width: 7px;
+  background: radial-gradient(circle at 45% 40%, white 20%, #d7f5ff 44%, var(--glint) 71%, transparent 76%);
+  box-shadow: 0 0 11px 2px var(--glint), 0 0 26px 3px color-mix(in srgb, var(--glint), transparent 46%);
+}
+[data-lli-star] i::before, [data-lli-star] i::after {
+  clip-path: none;
+  width: 26px;
+  height: 12px;
+  left: 50%;
+  top: 50%;
+  inset-inline-end: auto;
+  inset-block-end: auto;
+  background: none;
+  border: 1px solid color-mix(in srgb, var(--glint), transparent 24%);
+  border-right-color: #b6a9f1a0;
+  border-bottom-color: transparent;
+  border-radius: 46% 62% 43% 50%;
+  transform: translate(-50%, -50%) rotate(-29deg);
+  opacity: .95;
+}
+[data-lli-star] i::after { transform: translate(-50%, -50%) rotate(40deg); width: 22px; height: 14px; opacity: .68; }
+[data-lli-star="human"] i { width: 11px; }
+[data-lli-star="human"] i::before { inset: auto; left: 50%; top: 50%; width: 34px; height: 16px; }
+[data-lli-star="human"] i::after { width: 30px; height: 20px; border-right-color: #ffe8bc; }
+[data-lli-star][aria-pressed=true] i { box-shadow: 0 0 13px 4px var(--glint), 0 0 25px 8px #86cbfe55; }
+.lli-gateway {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 57px 1rem 10px;
+  pointer-events: none;
+  overflow: auto;
+  background: radial-gradient(ellipse at 50% 52%, #16294726, transparent 48%);
+}
+.lli-header { position: relative; z-index: 1; }
+.lli-gateway h1 {
+  font-weight: 400; font-size: clamp(2.5rem, 8svh, 5.8rem); line-height: 1;
+  margin: .16em 0 .10em; letter-spacing: -.065em; color: #eff9ff;
+}
+.lli-gateway h1:focus { outline: none; }
+.lli-theme { text-transform: uppercase; font-size: .71rem; letter-spacing: .155em; color: #a9d8f4; margin: 0; }
+.lli-theme:lang(th) { letter-spacing: normal; }
+.lli-full-name { font-size: .88rem; margin: .4em 0 0; color: #aabed9; }
+.lli-core {
+  pointer-events: auto;
+  display: grid; place-items: center;
+  width: min(66vw, 29svh, 285px); aspect-ratio: 1;
+  flex-shrink: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.lli-core:hover, .lli-core:focus-visible { background: radial-gradient(circle, #8ed9ff19, transparent 69%); }
+.lli-destination[data-renderer=fallback] .lli-core span {
+  width: 53%; aspect-ratio: 1;
+  border: 1px solid #c4e7ffb0;
+  transform: rotate(-27deg) scaleY(.62);
+  border-radius: 43% 48% 56% 45%;
+  box-shadow: 0 0 15px #7eacff68, inset 0 0 18px #7eacff56;
+  background: radial-gradient(circle, #ecfaff 0 3%, #a4deff 4%, #667cca6b 10%, transparent 40%);
+}
+.lli-invitation p { margin: 0; color: #e5efff; font-size: clamp(1rem, 2.8svh, 1.55rem); line-height: 1.45; }
+.lli-invitation p + p { color: #aabed9; font-size: .88rem; margin-top: .5em; }
+.lli-enter {
+  pointer-events: auto; min-height: 44px; margin-top: 1rem; cursor: pointer;
+  background: #10213af2; color: #ceeaff; border: 1px solid #5986a6; border-radius: 999px;
+  font-weight: 500; padding: .5em 1.12em;
+}
+.lli-enter:hover { background: #1f4160; }
+.lli-enter span:last-child { margin-inline-start: .4em; }
+.lli-destination:not([data-lli-phase=galaxy]) .lli-body { opacity: 0; pointer-events: none; }
+.lli-destination[data-lli-phase=expanding] .lli-gateway { animation: lli-gather .72s ease both; }
+.lli-destination[data-lli-phase=expanding] .lli-gateway button { pointer-events: none; }
+@keyframes lli-gather { to { opacity: 0; } }
+.story-stage.is-lli:has(.lli-destination[data-lli-approach]) > canvas { animation: lli-approach .68s ease both; }
+@keyframes lli-approach { 0%, 30% { opacity: 1; } 100% { opacity: 0; } }
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .lli-heading h1 { font-size: clamp(1.75rem, 8vw, 3.35rem); }
+  .lli-guide { justify-content: center; }
+  .lli-guide .lli-hint { font-size: .73rem; }
+}
+@media (max-height: 540px) and (min-width: 761px) {
+  .lli-heading h1 { font-size: min(4.05vw, 8.7vh); }
+  .lli-guide .lli-hint { font-size: .75rem; }
+  .lli-gateway .lli-enter { margin-top: .45rem; }
+  .lli-gateway .lli-core { width: 25svh; }
+}
+.lli-selection .lli-narrative {
+  font: inherit; color: #b7cbe5; line-height: 1.45; margin-top: .65rem;
+}
+.lli-destination[data-lli-approach] { background: transparent; }
+.lli-destination[data-lli-approach] .lli-gateway { animation: lli-arrive .66s ease both; }
+.lli-destination[data-lli-phase=galaxy] .lli-body { animation: lli-emerge .46s ease both; }
+@keyframes lli-arrive { 0%, 55% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes lli-emerge { from { opacity: 0; } to { opacity: 1; } }

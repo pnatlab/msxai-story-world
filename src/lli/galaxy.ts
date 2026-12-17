@@ -21,7 +21,8 @@ function dust(random: () => number) {
   noise.magFilter = noise.minFilter = THREE.LinearFilter;
   noise.needsUpdate = true;
   const material = new THREE.ShaderMaterial({
-    uniforms: { grain: { value: noise } },
+    uniforms: { grain: { value: noise }, emergence: { value: 1 } },
+    side: THREE.DoubleSide,
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
     vertexShader: `
       varying vec2 p;
@@ -32,6 +33,7 @@ function dust(random: () => number) {
     fragmentShader: `
       varying vec2 p;
       uniform sampler2D grain;
+      uniform float emergence;
       float n(vec2 v) { return texture2D(grain, v / 256.).r - .5; }
       float clouds(vec2 v) {
         mat2 turn = mat2(1.62,1.31,-1.31,1.62);
@@ -66,7 +68,7 @@ function dust(random: () => number) {
         color += vec3(.96,.67,.51)*exp(-r*8.)*(.76 + .65*wisps);
         color *= 1. - .74*smoothstep(.13,.39,-wisps-.45*knots)*smoothstep(.03,.2,r);
         color += vec3(1.,.93,.78)*exp(-r*35.);
-        gl_FragColor = vec4(color, 1.-smoothstep(.84,1.,r));
+        gl_FragColor = vec4(color, emergence * (1.-smoothstep(.84,1.,r)));
       }`,
   });
   return new THREE.Mesh(new THREE.PlaneGeometry(RADIUS * 2, RADIUS * 2), material);
@@ -91,22 +93,29 @@ function stars(random: () => number, count: number, disk: boolean, pixelRatio: T
   geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
   geometry.setAttribute("traits", new THREE.BufferAttribute(traits, 3));
   const material = new THREE.ShaderMaterial({
-    uniforms: { pixelRatio, disk: { value: disk ? 1 : 0 } },
+    uniforms: { pixelRatio, disk: { value: disk ? 1 : 0 }, emergence: { value: 1 } },
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
     vertexShader: `
-      uniform float pixelRatio, disk;
+      uniform float pixelRatio, disk, emergence;
       attribute vec3 traits;
       varying vec3 tint;
       varying float intensity, flare;
       void main(){
-        vec4 view = modelViewMatrix*vec4(position,1.);
+        vec3 point = position;
+        if (disk > .5) {
+          float spread = smoothstep(traits.z*.25, .92, emergence);
+          float angle = (1.-spread)*2.7;
+          point.xy = mat2(cos(angle),sin(angle),-sin(angle),cos(angle)) * point.xy;
+          point *= .035+.965*spread;
+        }
+        vec4 view = modelViewMatrix*vec4(point,1.);
         gl_Position = projectionMatrix*view;
         flare = smoothstep(.92,1.,traits.y);
         float scale = clamp(12./-view.z,.6,1.5);
         gl_PointSize = pixelRatio * max(1.,scale * (.9 + traits.x*1.5 + traits.y*3.2 + flare*25.) * mix(1.,.63,disk));
         tint = mix(vec3(.35,.61,1.), vec3(.9,.85,1.),traits.z);
         if (traits.z > .935) tint = vec3(1.,.78,.55);
-        intensity = (.15+.27*traits.x+traits.y*.68)*mix(1.22,.64,disk);
+        intensity = emergence * mix(1., .07+.93*smoothstep(.30, .72, emergence), disk) * (.15+.27*traits.x+traits.y*.68)*mix(1.22,.64,disk);
       }`,
     fragmentShader: `
       varying vec3 tint;
@@ -134,6 +143,12 @@ export function createGalaxy() {
   return {
     galaxy, field, pixelRatio,
     particles: field.geometry.attributes.position.count + swarm.geometry.attributes.position.count,
+    reveal(progress: number) {
+      swarm.material.uniforms.emergence.value = progress;
+      mist.material.uniforms.emergence.value = THREE.MathUtils.smoothstep(progress, .20, 1);
+      field.material.uniforms.emergence.value = .25 + progress*.75;
+      galaxy.visible = progress > 0;
+    },
     dispose() {
       mist.material.uniforms.grain.value.dispose();
       for (const object of [mist, swarm, field]) {
