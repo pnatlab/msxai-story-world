@@ -47,7 +47,7 @@ test("landing shortcut opens the existing MSS story and returns to its origin", 
   await page.goto("/");
   const shortcut = page.locator('.entry-card [data-action="mss-story"]');
   const shortcuts = page.locator(".entry-card__story-shortcuts button");
-  await expect(shortcuts).toHaveText(["NuTuenSai Story", "MindHome Story", "MSS Story"]);
+  await expect(shortcuts).toHaveText(["NuTuenSai Story", "MindHome Story", "MSS Story", "LLI Story"]);
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 375, height: 667 }, { width: 844, height: 390 }]) {
     await page.setViewportSize(viewport);
     await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
@@ -57,7 +57,7 @@ test("landing shortcut opens the existing MSS story and returns to its origin", 
     }));
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
     for (const box of boxes) { expect(box.x).toBeGreaterThanOrEqual(0); expect(box.right).toBeLessThanOrEqual(viewport.width); expect(box.height).toBeGreaterThanOrEqual(44); expect(box.y).toBeGreaterThanOrEqual(0); expect(box.bottom).toBeLessThanOrEqual(viewport.height); }
-    if (viewport.width === 1440) expect(boxes[0].y).toBe(boxes[2].y);
+    if (viewport.width === 1440) expect(boxes[0].y).toBe(boxes[1].y);
     await page.screenshot({ path: info.outputPath(`mss-landing-${viewport.width}x${viewport.height}.png`) });
   }
   await page.setViewportSize({ width: 390, height: 844 });

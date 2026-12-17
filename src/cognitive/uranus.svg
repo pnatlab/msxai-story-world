@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 236">
+  <defs>
+    <radialGradient id="sphere" cx=".29" cy=".26" r=".58">
+      <stop stop-color="#f3feff"/>
+      <stop offset=".24" stop-color="#c4eef5"/>
+      <stop offset=".56" stop-color="#91cdda"/>
+      <stop offset=".82" stop-color="#62a3bb"/>
+      <stop offset="1" stop-color="#4b8da6"/>
+    </radialGradient>
+    <linearGradient id="orbit" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#8dc7d6"/>
+      <stop offset="1" stop-color="#67a9be"/>
+    </linearGradient>
+    <clipPath id="disk"><circle cx="100" cy="118" r="63"/></clipPath>
+  </defs>
+  <ellipse cx="100" cy="118" rx="25" ry="108" transform="rotate(13 100 118)" fill="none" stroke="url(#orbit)" stroke-width="3.1"/>
+  <circle cx="100" cy="118" r="63" fill="url(#sphere)"/>
+  <g clip-path="url(#disk)">
+    <path d="M100 10a25 108 0 0 1 0 216" transform="rotate(13 100 118)" fill="none" stroke="#a9dbe4" stroke-width="3.1" opacity=".32"/>
+  </g>
+  <path d="M100 10a25 108 0 0 0 0 216" transform="rotate(13 100 118)" fill="none" stroke="#7ebed0" stroke-width="3.1" opacity=".92"/>
+</svg>

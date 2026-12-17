@@ -6,6 +6,8 @@ import "./styles/mindhome.css";
 import "./styles/mss.css";
 import "./styles/mss-workspace.css";
 import "./styles/lli.css";
+import "./styles/quiet-boot.css";
+import { QuietBoot } from "./cognitive/QuietBoot";
 import { LliView } from "./lli/LliView";
 import { MssView } from "./mss/MssView";
 import { MindHomeView } from "./mindhome/MindHomeView";
@@ -54,6 +56,8 @@ const nts = new NtsVisitController();
 let mindhomeState = closedMindHome();
 let mssActive = false;
 let lliActive = false;
+let lliReturnToLanding = false;
+let bootReturnFocus: HTMLButtonElement | undefined;
 let mindhomeGeneration = 0;
 let mindhomeFallback = false;
 let mindhomeDomReady: MindHomeCondition | undefined;
@@ -83,6 +87,8 @@ const overlay = new StoryOverlay(STORY_WORLD_V0_1, {
   enterEcosystem: () => { nutuensaiJourney.reset(); feedback(ecosystem.enter()); },
   startMindHomeStory: startMindHomeStory,
   startMssStory,
+  startLliStory,
+  runCognitiveOs,
   startNutuensaiStory,
   beginStory: () => controller.beginStory(),
   exploreFreely: () => controller.exploreFreely(),
@@ -171,6 +177,19 @@ const lliView = new LliView({
   overview: () => scene?.overviewLli(),
 });
 stage.append(lliView.element);
+const boot = new QuietBoot({
+  return: cancelBoot, locale: locale => localeController.setLocale(locale),
+  prepare: () => {
+    requestedReturnFocus = bootReturnFocus ?? null;
+    nutuensaiJourney.reset();
+    feedback(ecosystem.enter());
+  },
+  finish: () => {
+    releaseBoot();
+    ecosystemView.focusHeading();
+  },
+});
+stage.append(boot.element);
 
 if (webglAvailable) {
   scene = new StoryScene(stage, {
@@ -300,7 +319,47 @@ function enterNts(): void {
 }
 
 function refreshSceneActivity(): void {
-  scene?.setActive(visible && (lliActive || mssActive || mindhomeState.active || nts.active || !(ecosystem.getState().open ? ecosystem.getState().listOpen : controller.getState().storyListOpen)));
+  scene?.setActive(visible && (!boot.active || boot.transitioning) && (lliActive || mssActive || mindhomeState.active || nts.active || !(ecosystem.getState().open ? ecosystem.getState().listOpen : controller.getState().storyListOpen)));
+}
+
+function canStartFromLanding(): boolean {
+  const state = controller.getState();
+  return !destroyed && !boot.active && !lliActive && !mssActive && !mindhomeState.active && !nts.active
+    && !nutuensaiJourney.active && !ecosystem.getState().open && state.entryOpen && !state.aboutOpen;
+}
+
+function runCognitiveOs(trigger: HTMLButtonElement): void {
+  if (!canStartFromLanding()) return;
+  bootReturnFocus = trigger;
+  overlay.element.inert = true;
+  feedback(true);
+  boot.open(prefersReducedMotion());
+  refreshSceneActivity();
+}
+
+function releaseBoot(): void {
+  boot.close();
+  bootReturnFocus = undefined;
+  overlay.element.inert = false;
+  refreshSceneActivity();
+}
+
+function cancelBoot(): void {
+  if (!boot.active) return;
+  const trigger = bootReturnFocus;
+  const entered = boot.transitioning;
+  releaseBoot();
+  if (entered) ecosystem.exit();
+  trigger?.focus({ preventScroll: true });
+}
+
+function startLliStory(trigger: HTMLButtonElement): void {
+  if (!canStartFromLanding()) return;
+  lliReturnToLanding = true;
+  requestedReturnFocus = trigger;
+  ecosystem.enter();
+  selectEcosystem("lli");
+  enterLli();
 }
 
 function enterLli(): void {
@@ -321,8 +380,13 @@ function returnFromLli(): void {
   stage.classList.remove("is-lli");
   scene?.returnFromLli();
   overlay.element.inert = overlay.element.hidden = false;
-  ecosystemView.render(ecosystem.getState());
-  ecosystemView.focusVisitLli();
+  const fromLanding = lliReturnToLanding;
+  lliReturnToLanding = false;
+  if (fromLanding) ecosystem.exit();
+  else {
+    ecosystemView.render(ecosystem.getState());
+    ecosystemView.focusVisitLli();
+  }
   refreshSceneActivity();
 }
 
@@ -448,7 +512,7 @@ function cancelNutuensaiJourney(settleInEcosystem: boolean): void {
 
 opening = new FoundationalOpening(stage, overlay.element, prefersReducedMotion());
 const stopReducedMotionObserver = observeReducedMotion((reduced) => {
-  scene?.setReducedMotion(reduced); opening.setReducedMotion(reduced);
+  scene?.setReducedMotion(reduced); opening.setReducedMotion(reduced); boot.setReducedMotion(reduced);
   if (nts.active) scene?.presentNts(nts.getState());
   if (reduced && nutuensaiJourney.getState().phase === "recognition") {
     if (recognitionTimer) clearTimeout(recognitionTimer); recognitionTimer = undefined; recognitionReadyAt = 0;
@@ -464,10 +528,15 @@ const stopVisibilityObserver = observeDocumentVisibility((nextVisible) => {
   if (nextVisible) advanceNutuensaiJourney();
   if (nextVisible) advanceNts();
 });
-const unsubscribeLocale = localeController.subscribe((locale) => { overlay.setLocale(locale); ecosystemView.setLocale(locale); ntsView.setLocale(locale); mindhomeView.setLocale(locale); mssView.setLocale(locale); lliView.setLocale(locale); opening.setLocale(locale); });
+const unsubscribeLocale = localeController.subscribe((locale) => { overlay.setLocale(locale); ecosystemView.setLocale(locale); ntsView.setLocale(locale); mindhomeView.setLocale(locale); mssView.setLocale(locale); lliView.setLocale(locale); boot.setLocale(locale); opening.setLocale(locale); });
 
 const onKeyDown = (event: KeyboardEvent): void => {
   if (event.key !== "Escape") return;
+  if (boot.active) {
+    event.preventDefault(); event.stopImmediatePropagation();
+    cancelBoot();
+    return;
+  }
   if (lliActive) {
     event.preventDefault(); event.stopImmediatePropagation();
     if (!lliView.overview()) returnFromLli();
@@ -507,6 +576,7 @@ function destroy(): void {
   ++mindhomeGeneration; mindhomeView.dispose();
   mssView.dispose();
   lliView.close();
+  boot.close();
   opening.dispose();
   unsubscribe();
   unsubscribeEcosystem();

@@ -1,3 +1,4 @@
+import { cognitiveMark, QUIET_BOOT_COPY } from "../cognitive/QuietBoot";
 import type { StoryState } from "../story/storyState";
 import type { Locale } from "../story/localeState";
 import { localizedBeat, localizedNode, localizedNextLabel, localizedTruthfulnessNotice, localizedWorldTitle, MEANING_COPY, UI_COPY } from "../i18n";
@@ -9,6 +10,8 @@ import type { NutuensaiStorySource } from "../story/nutuensaiStoryJourney";
 export interface OverlayActions {
   readonly enterEcosystem: () => void;
   readonly startMindHomeStory: (trigger: HTMLButtonElement) => void;
+  readonly runCognitiveOs: (trigger: HTMLButtonElement) => void;
+  readonly startLliStory: (trigger: HTMLButtonElement) => void;
   readonly startMssStory: (trigger: HTMLButtonElement) => void;
   readonly startNutuensaiStory: (source: NutuensaiStorySource, trigger: HTMLButtonElement) => void;
   readonly beginStory: () => void;
@@ -91,10 +94,12 @@ export class StoryOverlay {
         <button class="quiet-button" type="button" data-action="free" data-copy="free"></button>
         <button class="quiet-button" type="button" data-action="living-ecosystem"></button>
       </div>
+      <button class="cognitive-entry" type="button" data-action="cognitive-os">${cognitiveMark}<span data-os-entry-label></span><span aria-hidden="true">→</span></button>
       <div class="entry-card__story-shortcuts">
         <button class="quiet-button nutuensai-story-button" type="button" data-action="nutuensai-story" data-nutuensai-entry="home"></button>
         <button class="quiet-button mindhome-story-button" type="button" data-action="mindhome-story"></button>
         <button class="quiet-button mss-story-button" type="button" data-action="mss-story"></button>
+        <button class="quiet-button lli-story-button" type="button" data-action="lli-story"></button>
       </div>
       <p class="fallback-message" data-copy="fallback" role="status" hidden></p>
     `;
@@ -143,6 +148,16 @@ export class StoryOverlay {
       const equivalent = document.createElement("button"); equivalent.type = "button";
       equivalent.className = "quiet-button nutuensai-story-button"; equivalent.dataset.action = "nutuensai-story"; equivalent.dataset.nutuensaiEntry = "fallback";
       this.storyList.element.querySelector(".story-list__current")!.append(equivalent);
+    }
+    if (fallbackMessage) {
+      const controls = this.storyList.element.querySelector(".story-list__actions")!;
+      for (const action of ["cognitive-os", "lli-story"]) {
+        controls.append(this.entry.querySelector(`[data-action="${action}"]`)!.cloneNode(true));
+      }
+    }
+    for (const [selector, start] of [["cognitive-os", actions.runCognitiveOs], ["lli-story", actions.startLliStory]] as const) {
+      this.element.querySelectorAll<HTMLButtonElement>(`[data-action="${selector}"]`).forEach(button =>
+        button.addEventListener("click", () => start(button)));
     }
     this.element.querySelectorAll<HTMLButtonElement>('[data-action="nutuensai-story"]').forEach(button => {
       button.addEventListener("click", () => {
@@ -267,6 +282,9 @@ export class StoryOverlay {
     this.element.querySelectorAll('[data-action="living-ecosystem"]').forEach((button) => { button.textContent = copy.livingEcosystem; });
     this.element.querySelectorAll('[data-action="nutuensai-story"]').forEach(button => { button.textContent = copy.nutuensaiStory; });
     this.element.querySelector<HTMLButtonElement>('[data-action="mindhome-story"]')!.textContent = copy.mindhomeStory;
+    const cognitive = QUIET_BOOT_COPY[this.locale];
+    this.element.querySelectorAll("[data-os-entry-label]").forEach(label => { label.textContent = cognitive.run; });
+    this.element.querySelectorAll('[data-action="lli-story"]').forEach(button => { button.textContent = cognitive.lli; });
     this.element.querySelector<HTMLButtonElement>('[data-action="mss-story"]')!.textContent = copy.mssStory;
     const opening = localizedBeat(this.world.beats[0], this.locale);
     document.title = copy.pageTitle;
