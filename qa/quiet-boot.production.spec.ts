@@ -16,6 +16,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("production visual review across five layouts and both languages", async ({ page }, info) => {
+  test.setTimeout(90000);
   await page.goto("./");
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });
@@ -31,10 +32,15 @@ test("production visual review across five layouts and both languages", async ({
     await phase(page, "identity");
     await expect(enter(page)).toBeInViewport({ ratio: 1 });
     await expect(os(page).locator("footer")).toBeInViewport({ ratio: 1 });
+    const reserved = await enter(page).boundingBox();
+    await expect(os(page)).toHaveAttribute("data-principle-phase", "complete");
+    expect(await enter(page).boundingBox()).toEqual(reserved);
     await save("identity-en");
     await os(page).locator('[data-os-locale="th"]').click();
     await expect(os(page)).toHaveAttribute("lang", "th");
     await expect(enter(page)).toBeInViewport({ ratio: 1 });
+    await expect(os(page)).toHaveAttribute("data-principle-phase", "complete");
+    await expect(os(page).locator("footer")).toBeInViewport({ ratio: 1 });
     await save("identity-th");
     await os(page).locator('[data-os-locale="en"]').click();
     await back(page).click();
@@ -44,8 +50,11 @@ test("production visual review across five layouts and both languages", async ({
   await run(page).click();
   await phase(page, "identity");
   await os(page).locator(".quiet-boot__mark").screenshot({ path: info.outputPath("logo.png") });
-  await page.waitForTimeout(450);
+  await expect(os(page)).toHaveAttribute("data-principle-phase", "typing");
+  await page.waitForTimeout(750);
+  await page.screenshot({ path: info.outputPath("principle-mid-reveal.png") });
   await enter(page).click();
+  await expect(os(page)).toHaveAttribute("data-principle-phase", "idle");
   await phase(page, "ecosystem-transition");
   await page.waitForTimeout(650);
   await page.screenshot({ path: info.outputPath("ecosystem-reveal.png") });
@@ -65,7 +74,7 @@ test("boot waits for consent, supports cancellation and restores the entry contr
   await run(page).evaluate(button => { (button as HTMLButtonElement).click(); (button as HTMLButtonElement).click(); });
   await phase(page, "boot");
   await phase(page, "identity");
-  await page.waitForTimeout(500);
+  await expect(os(page)).toHaveAttribute("data-principle-phase", "typing");
   await expect(ecosystem(page)).toBeHidden();
   await enter(page).evaluate(button => { (button as HTMLButtonElement).click(); (button as HTMLButtonElement).click(); });
   await phase(page, "ecosystem-transition");
@@ -84,6 +93,8 @@ for (const fallback of [false, true]) {
     await page.goto(fallback ? "./?forceNoWebgl=1" : "./");
     await run(page, fallback).press("Enter");
     await phase(page, "identity");
+    await expect(os(page)).toHaveAttribute("data-principle-phase", "complete");
+    await expect(os(page).locator("[data-os-principle-visible]")).toHaveText("Preserve meaningful human agency with the minimum necessary human burden.");
     await expect(ecosystem(page)).toBeHidden();
     await page.screenshot({ path: info.outputPath("reduced-motion.png") });
     await enter(page).press("Space");
@@ -103,3 +114,26 @@ for (const fallback of [false, true]) {
     expect(external).toEqual([]);
   });
 }
+
+test("record the full Principle Reveal and early agency handoff", async ({ page }, info) => {
+  await page.goto("./");
+  await run(page).click();
+  await phase(page, "identity");
+  await expect(os(page)).toHaveAttribute("data-principle-phase", "waiting");
+  await page.waitForTimeout(280);
+  await page.screenshot({ path: info.outputPath("ring-pulse.png") });
+  await expect(os(page)).toHaveAttribute("data-principle-phase", "complete");
+  await page.waitForTimeout(600);
+  await enter(page).click();
+  await expect(os(page)).toBeHidden();
+  await expect(ecosystem(page)).toBeVisible();
+  await ecosystem(page).locator('[data-ecosystem="exit"]').click();
+  await run(page).click();
+  await expect(os(page)).toHaveAttribute("data-principle-phase", "typing");
+  await page.waitForTimeout(1000);
+  await page.screenshot({ path: info.outputPath("before-early-enter.png") });
+  await enter(page).click();
+  await expect(os(page)).toHaveAttribute("data-principle-phase", "idle");
+  await expect(os(page)).toBeHidden();
+  await page.screenshot({ path: info.outputPath("early-enter-ecosystem.png") });
+});

@@ -144,3 +144,80 @@
   animation: quiet-credits-out .45s ease both;
 }
 @keyframes quiet-credits-out { to { opacity: 0; } }
+
+/* The existing mark is untouched. This brief highlight follows its original ring. */
+.quiet-boot__ring-light {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  pointer-events: none;
+  opacity: 0;
+}
+.quiet-boot__ring-light ellipse {
+  fill: none;
+  stroke: #f4feff;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 5 95;
+  filter: drop-shadow(0 0 2px #9ddafa);
+}
+.quiet-boot[data-principle-phase=waiting] .quiet-boot__ring-light {
+  animation: quiet-ring-light .6s ease-in-out both;
+}
+.quiet-boot[data-principle-phase=waiting] .quiet-boot__ring-light ellipse {
+  animation: quiet-ring-travel .6s linear both;
+}
+@keyframes quiet-ring-light {
+  0%, 100% { opacity: 0; }
+  23%, 68% { opacity: .9; }
+}
+@keyframes quiet-ring-travel {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+
+.quiet-boot__identity p.quiet-boot__principle {
+  margin: 0 auto clamp(.8rem, 2.6vh, 1.65rem);
+  max-width: 36ch;
+  font-size: clamp(.96rem, 1.9vw, 1.2rem);
+  font-weight: 400;
+  line-height: 1.55;
+  color: #37677e;
+  text-wrap: balance;
+}
+@media (min-width: 721px) {
+  .quiet-boot:lang(en) .quiet-boot__identity p.quiet-boot__principle {
+    max-width: 44ch;
+  }
+  .quiet-boot:lang(en) .quiet-boot__principle > [aria-hidden] { white-space: pre-line; }
+}
+.quiet-boot:lang(th) .quiet-boot__principle { max-width: 48ch; line-height: 1.65; }
+.quiet-boot__principle-remaining { visibility: hidden; }
+.quiet-boot__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.quiet-boot { --lift: clamp(114px, 18vh, 177px); }
+@media (max-height: 520px) and (min-width: 721px) {
+  .quiet-boot { --symbol-size: clamp(62px, 19vh, 100px); --lift: 83px; }
+  .quiet-boot__center { padding-block: 2px; }
+  .quiet-boot__header { padding-top: 2px; }
+  .quiet-boot__footer { padding-block: .2rem .35rem; gap: .15rem; }
+  .quiet-boot__identity p.quiet-boot__principle {
+    max-width: 62ch;
+    font-size: .85rem;
+    margin-bottom: .15rem;
+  }
+}
+@media (max-width: 720px) and (max-height: 730px) {
+  .quiet-boot__identity p:not(.quiet-boot__principle) { margin: .8rem 0 .65rem; }
+  .quiet-boot__identity p.quiet-boot__principle { margin-bottom: .65rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quiet-boot__ring-light, .quiet-boot__ring-light ellipse { animation: none !important; }
+}
