@@ -33,7 +33,7 @@ export class LivingEcosystemView {
     this.element.innerHTML = `<div class="ecosystem-heading"><p class="eyebrow">MSxAI</p><h1 id="ecosystem-title" tabindex="-1"></h1><div class="ecosystem-intro"></div></div>
       <div class="ecosystem-labels"></div>
       <section class="ecosystem-list" hidden><div class="ecosystem-list__top"><h2></h2><button type="button" class="quiet-button" data-ecosystem="close-list"></button></div><div class="ecosystem-list__nodes"></div></section>
-      <aside class="ecosystem-detail" aria-live="polite" hidden><div class="ecosystem-detail-heading"><img class="ecosystem-product-mark" alt="" aria-hidden="true" width="42" height="42" hidden><div><p class="ecosystem-product-name" hidden></p><h2></h2><p class="ecosystem-role"></p></div></div><p class="ecosystem-description"></p><details class="ecosystem-product-story" hidden><summary></summary><dl><dt data-product-copy="need-label"></dt><dd data-product-copy="need"></dd><dt data-product-copy="role-label"></dt><dd data-product-copy="role"></dd></dl><p class="ecosystem-product-principle"></p></details><p class="ecosystem-related-title"></p><div class="ecosystem-related"></div></aside>
+      <aside class="ecosystem-detail" aria-live="polite" hidden><div class="ecosystem-detail-heading"><img class="ecosystem-product-mark" alt="" aria-hidden="true" width="42" height="42" hidden><div><p class="ecosystem-product-name" hidden></p><h2></h2><p class="ecosystem-role"></p></div></div><p class="ecosystem-description"></p><details class="ecosystem-product-story" hidden><summary></summary><dl><dt data-product-copy="need-label"></dt><dd data-product-copy="need"></dd><dt data-product-copy="role-label"></dt><dd data-product-copy="role"></dd></dl><p class="ecosystem-product-principle"></p></details><p class="ecosystem-related-title"></p><div class="ecosystem-related"></div><section class="mhb-public-project" hidden aria-labelledby="mhb-project-title"><h3 id="mhb-project-title"></h3><p class="mhb-public-project__description"></p><a class="mhb-public-project__link" href="https://github.com/pnatlab/mindful-health-balance" target="_blank" rel="noopener noreferrer"><span></span><svg aria-hidden="true" viewBox="0 0 16 16" focusable="false"><path d="M9 2.5h4.5V7M13.2 2.8 7 9"/><path d="M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3"/></svg></a><p class="mhb-public-project__supporting"></p></section></aside>
       <nav class="ecosystem-controls"><button type="button" class="quiet-button" data-ecosystem="exit"></button><button type="button" class="quiet-button" data-ecosystem="clear" hidden></button></nav>`;
     this.world.nodes.forEach((node) => {
       for (const [container, map] of [[".ecosystem-labels", this.labels], [".ecosystem-list__nodes", this.listButtons]] as const) {
@@ -165,6 +165,13 @@ export class LivingEcosystemView {
     const detail = this.element.querySelector<HTMLElement>(".ecosystem-detail")!;
     const node = this.world.nodes.find((node) => node.id === state.selectedNodeId);
     detail.hidden = !node;
+    const publicProject = detail.querySelector<HTMLElement>(".mhb-public-project")!;
+    publicProject.hidden = node?.id !== "mhb";
+    const projectCopy = UI_COPY[this.locale];
+    publicProject.querySelector("h3")!.textContent = projectCopy.exploreProject;
+    publicProject.querySelector(".mhb-public-project__description")!.textContent = projectCopy.projectDescription;
+    publicProject.querySelector(".mhb-public-project__link span")!.textContent = projectCopy.viewOnGithub;
+    publicProject.querySelector(".mhb-public-project__supporting")!.textContent = projectCopy.publicResearchPrototype;
     const identity = productIdentity(node?.id);
     detail.classList.toggle("is-product", Boolean(identity));
     detail.tabIndex = identity ? 0 : -1;

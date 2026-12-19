@@ -20,6 +20,10 @@ export interface UiCopy {
   readonly exitEcosystem: string;
   readonly viewEcosystem: string;
   readonly relatedConcepts: string;
+  readonly exploreProject: string;
+  readonly projectDescription: string;
+  readonly viewOnGithub: string;
+  readonly publicResearchPrototype: string;
   readonly pageTitle: string;
   readonly storyWorld: string;
   readonly restart: string;
@@ -70,6 +74,10 @@ export const UI_COPY: Record<Locale, UiCopy> = {
     exitEcosystem: "Return to Story World",
     viewEcosystem: "View whole ecosystem",
     relatedConcepts: "Conceptual connections",
+    exploreProject: "Explore the Project",
+    projectDescription: "A local-first research prototype for user-owned, AI-readable self-reflection data.",
+    viewOnGithub: "View on GitHub",
+    publicResearchPrototype: "Public Repository · Research Prototype",
     pageTitle: "MSxAI 3D Story World",
     storyWorld: "Story World",
     restart: "Restart MSxAI 3D Story World",
@@ -118,6 +126,10 @@ export const UI_COPY: Record<Locale, UiCopy> = {
     exitEcosystem: "กลับสู่โลกเรื่องเล่า",
     viewEcosystem: "ดูระบบนิเวศทั้งหมด",
     relatedConcepts: "ความเชื่อมโยงเชิงแนวคิด",
+    exploreProject: "สำรวจโปรเจกต์",
+    projectDescription: "ต้นแบบงานวิจัยแบบ Local-first สำหรับข้อมูลสะท้อนตนเองที่ผู้ใช้เป็นเจ้าของและ AI สามารถอ่านได้",
+    viewOnGithub: "ดูโปรเจกต์บน GitHub",
+    publicResearchPrototype: "Repository สาธารณะ · ต้นแบบงานวิจัย",
     pageTitle: "โลกเรื่องเล่า 3 มิติของ MSxAI",
     storyWorld: "โลกเรื่องเล่า",
     restart: "เริ่มโลกเรื่องเล่า MSxAI 3 มิติใหม่",

@@ -16,14 +16,24 @@
 .ecosystem-detail .ecosystem-product-principle { border-left: 2px solid var(--product-accent); padding-left: .7rem; margin: 1rem 0 .4rem; color: #eef6f7; }
 .ecosystem-detail[data-product="mindhome"] { background: linear-gradient(145deg, rgba(45,53,53,.97), rgba(19,37,43,.96)); }
 .ecosystem-detail[data-product="mhb"] { background: linear-gradient(145deg, rgba(44,39,68,.97), rgba(13,34,51,.96)); }
+.ecosystem-detail[data-product="mhb"] .mhb-public-project { margin-top: .75rem; padding-top: .7rem; border-top: 1px solid rgba(226, 220, 247, .24); }
+.mhb-public-project h3 { margin: 0 0 .25rem; color: #f0eafb; font-size: .76rem; font-weight: 600; line-height: 1.4; }
+.ecosystem-detail .mhb-public-project__description { margin: .2rem 0 .55rem; color: #ded6ec; font-size: .72rem; line-height: 1.5; }
+.mhb-public-project__link { display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: .55rem; padding: .45rem .7rem; border: 1px solid rgba(228, 220, 247, .8); border-radius: .55rem; background: #e4dcf7; color: #493b69; font-size: .76rem; font-weight: 600; line-height: 1.35; text-decoration: none; }
+.mhb-public-project__link:hover { background: #f0eafb; }
+.mhb-public-project__link:focus-visible { outline: 2px solid #fff0bd; outline-offset: 3px; }
+.mhb-public-project__link svg { flex: 0 0 16px; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.5; }
+.ecosystem-detail .mhb-public-project__supporting { margin: .35rem 0 0; color: #c8bbdf; font-size: .64rem; line-height: 1.4; }
 .ecosystem-detail[data-product="wave-glass-project-h"] { background: linear-gradient(145deg, rgba(20,53,55,.97), rgba(8,32,48,.96)); }
 .ecosystem-detail[data-product="wave-glass-project-h"] .ecosystem-product-mark { padding: 0; }
 @media (max-width: 680px) {
   .ecosystem-detail.is-product { width: auto; max-height: min(28svh, 240px); padding: .75rem .9rem; }
+  .ecosystem-detail.is-product[data-product="mhb"] { max-height: min(40svh, 320px); }
   .ecosystem-product-mark { width: 34px; height: 34px; flex-basis: 34px; border-radius: .45rem; }
   .ecosystem-detail.is-product .ecosystem-detail-heading { gap: .6rem; }
   .ecosystem-detail.is-product .ecosystem-role { font-size: .69rem; }
   .ecosystem-detail.is-product .ecosystem-description { margin-top: .55rem; }
+  .ecosystem-detail .mhb-public-project__description { font-size: .7rem; }
   .ecosystem-product-story { margin-top: .5rem; padding-top: .45rem; }
   .ecosystem-product-story dd { font-size: .77rem; }
   .living-ecosystem.is-fallback:has(.ecosystem-detail.is-product:not([hidden])) .ecosystem-list { bottom: calc(min(28svh, 240px) + 5rem); }
