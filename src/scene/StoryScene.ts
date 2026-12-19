@@ -11,6 +11,9 @@ import type { NtsState } from "../nts/visitState";
 import type { MemoryId } from "../nts/content";
 import type { MindHomePresentation } from "../mindhome/MindHomePresentation";
 import type { ImageRect, MindHomeCondition } from "../mindhome/registration";
+import { JourneyPulse } from "../projecth/JourneyPulse";
+import type { ProjectHPresentation } from "../projecth/ProjectHPresentation";
+import type { ProjectHPhase } from "../projecth/content";
 import type { LliPresentation, LliPhase } from "../lli/LliPresentation";
 import type { OrbitInput } from "../lli/orbit";
 import type { Star } from "../lli/content";
@@ -44,6 +47,8 @@ export interface SceneInspection {
   readonly nts?: NtsPresentation["inspection"];
   readonly mindhome?: MindHomePresentation["inspection"] & { imageBounds?: ImageRect };
   readonly lli?: LliPresentation["inspection"];
+  readonly projectH?: ProjectHPresentation["inspection"];
+  readonly projectHJourney?: { phase: "overview" | "travel"; progress: number };
   readonly mss?: MssPresentation["inspection"] & { drawCalls: number };
   readonly gpu: { geometries: number; textures: number };
 }
@@ -61,6 +66,10 @@ export interface StorySceneOptions {
   readonly lliFrame: () => { map: MapBounds; source: MapBounds; selected?: Star; phase: LliPhase };
   readonly onLliProjection: (points?: Projection, manual?: boolean) => void;
   readonly onLliExpanded: () => void;
+  readonly onProjectHJourneyArrived?: () => void;
+  readonly onProjectHJourneyLight?: (gold: boolean) => void;
+  readonly onProjectHVisual?: (ready: boolean) => void;
+  readonly onProjectHPhase?: (phase: ProjectHPhase) => void;
   readonly onMssVisual?: (ready: boolean) => void;
   readonly onMssOrbPosition?: (x: number, y: number) => void;
   readonly onMssWorkspaceRevealed?: () => void;
@@ -134,6 +143,9 @@ export class StoryScene {
   private mindhomeBounds?: () => ImageRect;
   private mindhomeReturnCamera?: CameraState;
   private mindhomeReturnPortrait = false;
+  private projectHJourney?: { pulse: JourneyPulse; travelAt?: number; progress: number; gold?: boolean };
+  private projectH?: ProjectHPresentation;
+  private projectHVisit?: { portrait: boolean; camera: CameraState; activated: boolean; phase: ProjectHPhase };
   private lli?: LliPresentation;
   private lliVisit?: { portrait: boolean; camera: CameraState; approachUntil: number };
   private mss?: MssPresentation;
@@ -265,7 +277,7 @@ export class StoryScene {
 
   /** Reuse this renderer, while the photograph keeps its own fixed image-space camera. */
   public async enterMindHome(bounds: () => ImageRect): Promise<boolean> {
-    if (!this.ecosystem.isOpen || this.nts || this.mindhomeActive || this.mssVisit || this.lliVisit) return false;
+    if (!this.ecosystem.isOpen || this.nts || this.mindhomeActive || this.mssVisit || this.lliVisit || this.projectHVisit) return false;
     const generation = ++this.mindhomeGeneration;
     this.mindhomeActive = true; this.mindhomeBounds = bounds;
     this.mindhomeReturnPortrait = this.lastPortrait;
@@ -316,8 +328,111 @@ export class StoryScene {
     return { portrait: this.lastPortrait, camera };
   }
 
+  public beginProjectHJourney(): boolean {
+    if (!this.ecosystem.isOpen || this.contextLost || this.reducedMotion || this.projectHJourney) return false;
+    const pulse = new JourneyPulse();
+    pulse.object.visible = false;
+    this.scene.add(pulse.object);
+    this.projectHJourney = { pulse, progress: 0 };
+    this.allowManualControl = false;
+    this.director.controls.enabled = false;
+    this.pointerStart = undefined;
+    this.requestRender();
+    return true;
+  }
+
+  public cancelProjectHJourney(): void {
+    if (!this.projectHJourney) return;
+    this.projectHJourney.pulse.dispose();
+    this.projectHJourney = undefined;
+    this.requestRender();
+  }
+
+  private focusProjectHJourney(durationMs: number): void {
+    const node = this.nodeVisuals.get("wave-glass-project-h")!.group.position;
+    const framework = this.nodeVisuals.get("msxai")!.group.position;
+    const target = node.clone().lerp(framework, .12);
+    const offset = new THREE.Vector3(...(this.lastPortrait ? [0, 9, 25] : [5, 8, 21]));
+    this.director.moveTo({
+      id: "project-h-approach",
+      position: target.clone().add(offset).toArray(), target: target.toArray(),
+      fov: this.lastPortrait ? 43 : 39, durationMs, allowManualControl: false,
+    });
+  }
+
+  private updateProjectHJourney(now: number): boolean {
+    const journey = this.projectHJourney;
+    if (!journey) return false;
+    if (this.contextLost || this.reducedMotion) return true;
+    const route = this.ecosystem.projectHRoute;
+    if (journey.travelAt === undefined) {
+      if (!this.ecosystemSettled) return false;
+      if (!route) return true;
+      journey.travelAt = now;
+      journey.pulse.object.visible = true;
+      this.focusProjectHJourney(1600);
+    }
+    journey.progress = THREE.MathUtils.clamp((now - journey.travelAt) / 1600, 0, 1);
+    if (route) journey.pulse.update(route, journey.progress, this.renderer.getPixelRatio());
+    const gold = journey.progress >= .62;
+    if (journey.gold !== gold) {
+      journey.gold = gold;
+      this.options.onProjectHJourneyLight?.(gold);
+    }
+    return journey.progress === 1 && !this.director.isTransitioning;
+  }
+
+  private finishProjectHJourney(): void {
+    if (!this.projectHJourney) return;
+    this.cancelProjectHJourney();
+    this.options.onProjectHJourneyArrived?.();
+  }
+
+  public async enterProjectH(): Promise<void> {
+    if (!this.ecosystem.isOpen || this.nts || this.mindhomeActive || this.mssVisit || this.lliVisit || this.projectHVisit) return;
+    const visit = { ...this.suspendEcosystem("project-h-return"), activated: false, phase: "observation" as ProjectHPhase };
+    this.projectHVisit = visit;
+    try {
+      const { ProjectHPresentation } = await import("../projecth/ProjectHPresentation");
+      if (this.disposed || this.projectHVisit !== visit) return;
+      this.projectH = new ProjectHPresentation();
+      if (visit.activated) this.projectH.activate(performance.now(), true);
+      this.requestRender();
+    } catch {
+      if (this.projectHVisit === visit) this.options.onProjectHVisual?.(false);
+    }
+  }
+
+  public activateProjectH(): boolean {
+    const visit = this.projectHVisit;
+    if (!visit || visit.activated) return false;
+    visit.activated = true;
+    const immediate = !this.projectH || this.contextLost || this.reducedMotion || !this.active;
+    this.projectH?.activate(performance.now(), immediate);
+    visit.phase = immediate ? "intelligence" : "convergence";
+    this.requestRender();
+    return !immediate;
+  }
+
+  public resetProjectH(): void {
+    if (!this.projectHVisit) return;
+    this.projectHVisit.activated = false;
+    this.projectHVisit.phase = "observation";
+    this.projectH?.reset();
+    this.requestRender();
+  }
+
+  public returnFromProjectH(): void {
+    const visit = this.projectHVisit;
+    if (!visit) return;
+    this.projectHVisit = undefined;
+    this.projectH?.dispose();
+    this.projectH = undefined;
+    this.resumeEcosystem(visit);
+  }
+
   public async enterLli(): Promise<void> {
-    if (!this.ecosystem.isOpen || this.nts || this.mindhomeActive || this.mssVisit || this.lliVisit) return;
+    if (!this.ecosystem.isOpen || this.nts || this.mindhomeActive || this.mssVisit || this.lliVisit || this.projectHVisit) return;
     const visit = { ...this.suspendEcosystem("lli-return"), approachUntil: performance.now() + 680 };
     this.lliVisit = visit;
     if (!this.reducedMotion && !this.contextLost) {
@@ -366,7 +481,7 @@ export class StoryScene {
   }
 
   public async enterMss(): Promise<void> {
-    if (!this.ecosystem.isOpen || this.nts || this.mindhomeActive || this.mssVisit || this.lliVisit) return;
+    if (!this.ecosystem.isOpen || this.nts || this.mindhomeActive || this.mssVisit || this.lliVisit || this.projectHVisit) return;
     const visit = { ...this.suspendEcosystem("mss-return"), progress: 0, visual: false };
     this.mssVisit = visit;
     try {
@@ -429,6 +544,15 @@ export class StoryScene {
 
   private readonly onContextLost = (): void => {
     this.contextLost = true;
+    this.finishProjectHJourney();
+    if (this.projectHVisit) {
+      this.options.onProjectHVisual?.(false);
+      if (this.projectHVisit.activated) {
+        this.projectH?.settle();
+        this.projectHVisit.phase = "intelligence";
+        this.options.onProjectHPhase?.("intelligence");
+      }
+    }
     if (this.lliVisit) {
       this.options.onLliProjection();
       this.options.onLliExpanded();
@@ -443,7 +567,7 @@ export class StoryScene {
   };
 
   public async enterNts(): Promise<void> {
-    if (!this.ecosystem.isOpen || this.nts || this.mindhomeActive || this.mssVisit || this.lliVisit) return;
+    if (!this.ecosystem.isOpen || this.nts || this.mindhomeActive || this.mssVisit || this.lliVisit || this.projectHVisit) return;
     const generation = ++this.ntsGeneration;
     this.ntsLoadFailed = false;
     this.allowManualControl = false; this.director.controls.enabled = false;
@@ -506,6 +630,7 @@ export class StoryScene {
     if (reduced) this.coherenceStartedAt = -Infinity;
     this.director.setReducedMotion(reduced);
     this.mindhome?.setReducedMotion(reduced);
+    if (reduced) this.finishProjectHJourney();
     this.requestRender();
   }
 
@@ -541,6 +666,7 @@ export class StoryScene {
       if (mesh.geometry) geometries.add(mesh.geometry);
       if (mesh.material) (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach((m) => materials.add(m));
     };
+    this.projectH?.scene.traverse(countResources);
     this.lli?.scene.traverse(countResources);
     this.scene.traverse(countResources); this.mindhome?.scene.traverse(countResources); this.mss?.scene.traverse(countResources);
     this.relationshipVisuals.forEach(({ group }) => group.traverse((object) => {
@@ -574,6 +700,8 @@ export class StoryScene {
       nts: this.nts?.inspection,
       mindhome: this.mindhomeInspection,
       lli: this.lli?.inspection,
+      projectH: this.projectH?.inspection,
+      projectHJourney: this.projectHJourney ? { phase: this.projectHJourney.travelAt === undefined ? "overview" : "travel", progress: this.projectHJourney.progress } : undefined,
       mss: this.mss ? { ...this.mss.inspection, drawCalls: this.renderer.info.render.calls } : undefined,
       gpu: { geometries: this.renderer.info.memory.geometries, textures: this.renderer.info.memory.textures },
     };
@@ -584,6 +712,8 @@ export class StoryScene {
     this.disposed = true;
     ++this.ntsGeneration; this.nts?.dispose(); this.nts = undefined;
     ++this.mindhomeGeneration; this.mindhome?.dispose(); this.mindhome = undefined;
+    this.cancelProjectHJourney();
+    this.projectHVisit = undefined; this.projectH?.dispose(); this.projectH = undefined;
     this.lliVisit = undefined; this.lli?.dispose(); this.lli = undefined;
     this.mssVisit = undefined; this.mss?.dispose(); this.mss = undefined;
     this.setActive(false);
@@ -1053,6 +1183,22 @@ export class StoryScene {
   private readonly renderFrame = (now: number): void => {
     this.animationFrame = undefined;
     if (!this.active || this.disposed) return;
+    if (this.projectHVisit) {
+      if (!this.projectH || this.contextLost) return;
+      const width = Math.max(1, this.container.clientWidth), height = Math.max(1, this.container.clientHeight);
+      const frame = this.projectH.update(now, width, height, this.renderer.getPixelRatio(), this.reducedMotion);
+      this.renderer.setScissorTest(false);
+      this.renderer.setViewport(0, 0, width, height);
+      this.renderer.render(this.projectH.scene, this.projectH.camera);
+      this.renderCount++;
+      this.options.onProjectHVisual?.(true);
+      if (this.projectHVisit.phase !== frame.phase) {
+        this.projectHVisit.phase = frame.phase;
+        this.options.onProjectHPhase?.(frame.phase);
+      }
+      if (frame.moving) this.requestRender();
+      return;
+    }
     if (this.lliVisit) {
       const { map, source, selected, phase } = this.options.lliFrame();
       if (this.contextLost) return;
@@ -1119,8 +1265,9 @@ export class StoryScene {
       return;
     }
     const transitioning = this.director.update(now, this.allowManualControl);
-    const animate = !this.reducedMotion && (this.nts?.needsMotion || this.nts?.transitioning || transitioning || this.ecosystem.isTransitioning || this.fieldMotionUntil > now || this.manualInteractionUntil > now || (!this.ecosystem.isOpen && this.currentState?.mode === "free"));
+    const animate = !this.reducedMotion && (this.projectHJourney || this.nts?.needsMotion || this.nts?.transitioning || transitioning || this.ecosystem.isTransitioning || this.fieldMotionUntil > now || this.manualInteractionUntil > now || (!this.ecosystem.isOpen && this.currentState?.mode === "free"));
     const light = this.ecosystem.update(now, this.reducedMotion);
+    const projectHArrived = this.updateProjectHJourney(now);
     this.ocean.material.uniforms.uOverview.value = light;
     const ntsBlend = this.nts?.active ? this.nts.frame(now) : 0;
     this.renderer.setClearColor(this.frameBackground.copy(BACKGROUND).lerp(this.overviewBackground, light).lerp(this.ntsBackground, ntsBlend));
@@ -1129,6 +1276,7 @@ export class StoryScene {
     this.renderer.render(this.scene, this.camera);
     this.renderCount += 1;
     this.options.onRender();
+    if (projectHArrived) { this.finishProjectHJourney(); return; }
     if (animate || transitioning) this.requestRender();
   };
 
@@ -1178,7 +1326,7 @@ export class StoryScene {
     this.camera.updateProjectionMatrix();
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     this.renderer.setSize(width, height, false);
-    if (this.mindhomeActive || this.mssVisit || this.lliVisit) {
+    if (this.mindhomeActive || this.mssVisit || this.lliVisit || this.projectHVisit) {
       // Destination projection is independent of the suspended ecosystem camera.
     } else if (this.nts?.active) {
       this.camera.clearViewOffset(); this.nts.resize(portrait, this.reducedMotion);
@@ -1190,6 +1338,7 @@ export class StoryScene {
       this.director.moveTo(this.getCameraStateForCurrentBeat(), true);
     }
     this.lastPortrait = portrait;
+    if (this.projectHJourney?.travelAt !== undefined) this.focusProjectHJourney(Math.max(0, 1600 - (performance.now() - this.projectHJourney.travelAt)));
     this.requestRender();
   }
 
@@ -1205,12 +1354,12 @@ export class StoryScene {
   }
 
   private readonly onPointerDown = (event: PointerEvent): void => {
-    if (this.mindhomeActive || this.mssVisit || this.lliVisit) return;
+    if (this.mindhomeActive || this.mssVisit || this.lliVisit || this.projectHVisit || this.projectHJourney) return;
     this.pointerStart = new THREE.Vector2(event.clientX, event.clientY);
   };
 
   private readonly onPointerMove = (event: PointerEvent): void => {
-    if (this.mindhomeActive || this.mssVisit || this.lliVisit) return;
+    if (this.mindhomeActive || this.mssVisit || this.lliVisit || this.projectHVisit || this.projectHJourney) return;
     if (this.ntsState?.phase !== "closed" && this.ntsState) return;
     if (this.director.controls.enabled) {
       this.manualInteractionUntil = performance.now() + 260;
@@ -1230,7 +1379,7 @@ export class StoryScene {
   };
 
   private readonly onPointerUp = (event: PointerEvent): void => {
-    if (this.mindhomeActive || this.mssVisit || this.lliVisit) return;
+    if (this.mindhomeActive || this.mssVisit || this.lliVisit || this.projectHVisit || this.projectHJourney) return;
     const start = this.pointerStart;
     this.pointerStart = undefined;
     if (!start || start.distanceTo(new THREE.Vector2(event.clientX, event.clientY)) > 8 || this.director.isTransitioning) return;

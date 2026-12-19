@@ -12,6 +12,7 @@ export interface OverlayActions {
   readonly startMindHomeStory: (trigger: HTMLButtonElement) => void;
   readonly runCognitiveOs: (trigger: HTMLButtonElement) => void;
   readonly startLliStory: (trigger: HTMLButtonElement) => void;
+  readonly startMondayStory: (trigger: HTMLButtonElement) => void;
   readonly startMssStory: (trigger: HTMLButtonElement) => void;
   readonly startNutuensaiStory: (source: NutuensaiStorySource, trigger: HTMLButtonElement) => void;
   readonly beginStory: () => void;
@@ -100,6 +101,7 @@ export class StoryOverlay {
         <button class="quiet-button mindhome-story-button" type="button" data-action="mindhome-story"></button>
         <button class="quiet-button mss-story-button" type="button" data-action="mss-story"></button>
         <button class="quiet-button lli-story-button" type="button" data-action="lli-story"></button>
+        <button class="quiet-button monday-story-button" type="button" data-action="monday-story"></button>
       </div>
       <p class="fallback-message" data-copy="fallback" role="status" hidden></p>
     `;
@@ -151,11 +153,11 @@ export class StoryOverlay {
     }
     if (fallbackMessage) {
       const controls = this.storyList.element.querySelector(".story-list__actions")!;
-      for (const action of ["cognitive-os", "lli-story"]) {
+      for (const action of ["cognitive-os", "lli-story", "monday-story"]) {
         controls.append(this.entry.querySelector(`[data-action="${action}"]`)!.cloneNode(true));
       }
     }
-    for (const [selector, start] of [["cognitive-os", actions.runCognitiveOs], ["lli-story", actions.startLliStory]] as const) {
+    for (const [selector, start] of [["cognitive-os", actions.runCognitiveOs], ["lli-story", actions.startLliStory], ["monday-story", actions.startMondayStory]] as const) {
       this.element.querySelectorAll<HTMLButtonElement>(`[data-action="${selector}"]`).forEach(button =>
         button.addEventListener("click", () => start(button)));
     }
@@ -286,6 +288,7 @@ export class StoryOverlay {
     this.element.querySelectorAll("[data-os-entry-label]").forEach(label => { label.textContent = cognitive.run; });
     this.element.querySelectorAll('[data-action="lli-story"]').forEach(button => { button.textContent = cognitive.lli; });
     this.element.querySelector<HTMLButtonElement>('[data-action="mss-story"]')!.textContent = copy.mssStory;
+    this.element.querySelectorAll('[data-action="monday-story"]').forEach(button => { button.textContent = copy.mondayStory; });
     const opening = localizedBeat(this.world.beats[0], this.locale);
     document.title = copy.pageTitle;
     document.documentElement.lang = this.locale;

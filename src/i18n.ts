@@ -16,6 +16,7 @@ export interface UiCopy {
   readonly nutuensaiStory: string;
   readonly mindhomeStory: string;
   readonly mssStory: string;
+  readonly mondayStory: string;
   readonly exitEcosystem: string;
   readonly viewEcosystem: string;
   readonly relatedConcepts: string;
@@ -65,6 +66,7 @@ export const UI_COPY: Record<Locale, UiCopy> = {
     nutuensaiStory: "NuTuenSai Story",
     mindhomeStory: "MindHome Story",
     mssStory: "MSS Story",
+    mondayStory: "Monday Story",
     exitEcosystem: "Return to Story World",
     viewEcosystem: "View whole ecosystem",
     relatedConcepts: "Conceptual connections",
@@ -112,6 +114,7 @@ export const UI_COPY: Record<Locale, UiCopy> = {
     nutuensaiStory: "เรื่องราว NuTuenSai",
     mindhomeStory: "เรื่องราว MindHome",
     mssStory: "เรื่องราว MSS",
+    mondayStory: "เรื่องราว Monday",
     exitEcosystem: "กลับสู่โลกเรื่องเล่า",
     viewEcosystem: "ดูระบบนิเวศทั้งหมด",
     relatedConcepts: "ความเชื่อมโยงเชิงแนวคิด",

@@ -42,6 +42,7 @@ export class LivingEcosystemPresentation {
   readonly group = new THREE.Group();
   private readonly productField = new ProductIdentityField();
   private readonly edges = new THREE.Group();
+  private projectHCurve?: THREE.QuadraticBezierCurve3;
   private readonly resting = new THREE.LineBasicMaterial({ color: "#a5e2eb", transparent: true, opacity: 0.11, depthWrite: false });
   private readonly focused = new THREE.LineBasicMaterial({ color: "#ddfbff", transparent: true, opacity: 0.48, depthWrite: false });
   private readonly receded = new THREE.LineBasicMaterial({ color: "#75aebc", transparent: true, opacity: 0.025, depthWrite: false });
@@ -78,6 +79,7 @@ export class LivingEcosystemPresentation {
   journeyCamera(): CameraState {
     return nutuensaiJourneyCamera(this.portrait, this.visuals.get("nutuensai")!.group.position.toArray() as [number, number, number], this.visuals.get("msxai")!.group.position.toArray() as [number, number, number]);
   }
+  get projectHRoute(): THREE.QuadraticBezierCurve3 | undefined { return this.projectHCurve; }
   get inspection() {
     return { phase: this.phase, selectedNodeId: this.selected, fieldLight: this.light,
       productIdentityId: this.productField.group.visible ? this.selected : undefined,
@@ -106,7 +108,7 @@ export class LivingEcosystemPresentation {
     this.phase = "leaving"; this.started = now; this.duration = reduced ? 0 : 650;
     this.selected = undefined;
     this.productField.select();
-    this.restore(); this.edges.visible = false;
+    this.restore(); this.edges.visible = false; this.projectHCurve = undefined;
     this.update(now, reduced);
   }
   resize(portrait: boolean): void {
@@ -155,6 +157,7 @@ export class LivingEcosystemPresentation {
       const b = this.visuals.get(relationship.to)!.group.position;
       const midpoint = a.clone().lerp(b, 0.5).add(new THREE.Vector3((index % 3 - 1) * 1.2, 1.6, -0.7));
       const curve = new THREE.QuadraticBezierCurve3(a.clone(), midpoint, b.clone());
+      if (relationship.from === "msxai" && relationship.to === "wave-glass-project-h") this.projectHCurve = curve;
       const points: THREE.Vector3[] = [];
       for (let step = 4; step < 35; step++) {
         if (step >= 15 && step < 24) continue;

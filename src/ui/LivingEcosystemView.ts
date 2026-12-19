@@ -7,6 +7,7 @@ import { productIdentity, PRODUCT_COPY } from "../world/productIdentity";
 import { NTS_COPY } from "../nts/content";
 import { MINDHOME_COPY } from "../mindhome/content";
 import { LLI_COPY } from "../lli/content";
+import { PROJECT_H_COPY } from "../projecth/content";
 import { MSS_COPY } from "../mss/story";
 
 export class LivingEcosystemView {
@@ -16,6 +17,7 @@ export class LivingEcosystemView {
   private readonly labels = new Map<string, HTMLButtonElement>();
   private readonly listButtons = new Map<string, HTMLButtonElement>();
   private journey?: NutuensaiJourneyState;
+  private mondayJourney = false;
   constructor(private readonly world: StoryWorldDefinition, private readonly actions: {
     select: (id?: string) => void; exit: () => void; closeList: () => void;
     project: (id: string) => { x: number; y: number; visible: boolean } | undefined;
@@ -23,6 +25,7 @@ export class LivingEcosystemView {
     visitMindHome: () => void;
     visitMss: () => void;
     visitLli: () => void;
+    visitProjectH: () => void;
   }, private readonly fallback: boolean) {
     this.element.className = "living-ecosystem";
     this.element.hidden = true;
@@ -56,8 +59,21 @@ export class LivingEcosystemView {
     const lli = document.createElement("button");
     lli.type = "button"; lli.className = "quiet-button"; lli.dataset.ecosystem = "visit-lli"; lli.hidden = true;
     lli.addEventListener("click", actions.visitLli); mss.after(lli);
+    const projectH = document.createElement("button");
+    projectH.type = "button"; projectH.className = "quiet-button"; projectH.dataset.ecosystem = "visit-project-h"; projectH.hidden = true;
+    projectH.addEventListener("click", actions.visitProjectH); lli.after(projectH);
   }
   setJourney(state: NutuensaiJourneyState): void { this.journey = state; this.refreshJourney(); }
+  setMondayJourney(active: boolean): void {
+    this.mondayJourney = active;
+    this.element.classList.toggle("is-monday-journey", active);
+    if (active) this.element.dataset.mondayLight = "overview";
+    else delete this.element.dataset.mondayLight;
+    this.refreshJourney();
+  }
+  setMondayLight(gold: boolean): void {
+    if (this.mondayJourney) this.element.dataset.mondayLight = gold ? "gold" : "ice";
+  }
   focusNutuensaiArrival(): void {
     this.element.querySelector<HTMLElement>(".ecosystem-detail h2")!.focus({ preventScroll: true });
   }
@@ -81,12 +97,16 @@ export class LivingEcosystemView {
     visit.focus({ preventScroll: true });
     visit.scrollIntoView({ block: "nearest" });
   }
+  focusVisitProjectH(): void {
+    const visit = this.element.querySelector<HTMLButtonElement>('[data-ecosystem="visit-project-h"]')!;
+    visit.focus({ preventScroll: true }); visit.scrollIntoView({ block: "nearest" });
+  }
   private refreshJourney(): void {
     const state = this.journey, copy = NUTUENSAI_JOURNEY_COPY[this.locale];
-    const active = Boolean(state && ["requested", "travelling", "recognition"].includes(state.phase));
+    const active = this.mondayJourney || Boolean(state && ["requested", "travelling", "recognition"].includes(state.phase));
     const status = this.element.querySelector<HTMLElement>(".ecosystem-journey-status")!;
     status.hidden = !active && state?.phase !== "cancelled";
-    status.textContent = state?.phase === "cancelled" ? copy.cancelled : state?.phase === "recognition" ? copy.recognition : state?.leg === "nutuensai" ? copy.focus : copy.ecosystem;
+    status.textContent = this.mondayJourney ? "MSxAI → Wave Glass / Project H" : state?.phase === "cancelled" ? copy.cancelled : state?.phase === "recognition" ? copy.recognition : state?.leg === "nutuensai" ? copy.focus : copy.ecosystem;
     const visit = this.element.querySelector<HTMLButtonElement>('[data-ecosystem="visit-nts"]')!;
     visit.hidden = this.state.selectedNodeId !== "nutuensai" || active;
     visit.textContent = NTS_COPY[this.locale].visit;
@@ -99,6 +119,9 @@ export class LivingEcosystemView {
     const lli = this.element.querySelector<HTMLButtonElement>('[data-ecosystem="visit-lli"]')!;
     lli.hidden = this.state.selectedNodeId !== "lli" || active;
     lli.textContent = LLI_COPY[this.locale].visit;
+    const projectH = this.element.querySelector<HTMLButtonElement>('[data-ecosystem="visit-project-h"]')!;
+    projectH.hidden = this.state.selectedNodeId !== "wave-glass-project-h" || active;
+    projectH.textContent = PROJECT_H_COPY[this.locale].visit;
     this.element.querySelectorAll<HTMLButtonElement>(".ecosystem-node, .ecosystem-related button, [data-ecosystem=clear]").forEach(button => { button.disabled = active; });
     this.element.querySelector<HTMLElement>(".ecosystem-detail h2")!.tabIndex = -1;
   }

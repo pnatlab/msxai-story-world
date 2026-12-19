@@ -47,7 +47,7 @@ test("landing shortcut opens the existing MSS story and returns to its origin", 
   await page.goto("/");
   const shortcut = page.locator('.entry-card [data-action="mss-story"]');
   const shortcuts = page.locator(".entry-card__story-shortcuts button");
-  await expect(shortcuts).toHaveText(["NuTuenSai Story", "MindHome Story", "MSS Story", "LLI Story"]);
+  await expect(shortcuts).toHaveText(["NuTuenSai Story", "MindHome Story", "MSS Story", "LLI Story", "Monday Story"]);
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 375, height: 667 }, { width: 844, height: 390 }]) {
     await page.setViewportSize(viewport);
     await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
