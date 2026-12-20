@@ -61,7 +61,7 @@ test("landing shortcut opens the existing MSS story and returns to its origin", 
     await page.screenshot({ path: info.outputPath(`mss-landing-${viewport.width}x${viewport.height}.png`) });
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator('[data-locale="th"]').click();
+  await page.locator('.story-header [data-locale="th"]').click();
   await expect(shortcut).toHaveText("เรื่องราว MSS");
   await shortcut.focus(); await shortcut.press("Enter");
   await expect(root(page)).toBeVisible();

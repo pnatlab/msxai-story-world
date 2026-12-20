@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 const inspect = (page: Page) => page.evaluate(() => window.__MSXAI_STORY_WORLD__!.inspect());
-const evidence = (name: string) => `artifacts/living-ecosystem-v0.1/${name}.png`;
+const evidence = (name: string) => test.info().outputPath(`${name}.png`);
 async function settle(page: Page) {
   await expect.poll(async () => {
     const state = await inspect(page);
@@ -27,7 +27,7 @@ test("non-linear overview preserves story, camera, sound, locale, and canonical 
   await page.locator('[data-action="next"]').click(); await settle(page);
   const before = await inspect(page);
   await page.screenshot({ path: evidence("A-transition-start-desktop") });
-  await page.locator('.story-controls [data-action="living-ecosystem"]').click();
+  await page.locator('.story-header [data-global-nav="ecosystem"]').click();
   expect((await inspect(page)).overviewState).toEqual({ open: true, listOpen: false });
   // Midpoint capture is best-effort visual evidence, not a frame-accurate assertion.
   await page.waitForTimeout(550);
@@ -79,7 +79,7 @@ test("non-linear overview preserves story, camera, sound, locale, and canonical 
   await page.locator('[data-action="explore"]').click();
   await page.evaluate(() => window.__MSXAI_STORY_WORLD__!.selectNode("mhb"));
   const free = (await inspect(page)).storyState;
-  await page.locator('.story-controls [data-action="living-ecosystem"]').click(); await settle(page);
+  await page.locator('.story-header [data-global-nav="ecosystem"]').click(); await settle(page);
   await node(page, "lli").click(); await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
   expect((await inspect(page)).storyState).toEqual(free);
   expect(errors).toEqual([]); expect(external).toEqual([]);

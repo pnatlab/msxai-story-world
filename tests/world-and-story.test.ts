@@ -192,6 +192,22 @@ describe("MSxAI Story World v0.1", () => {
     expect(controller.getState()).toEqual(freeBefore);
   });
 
+  it("returns to the initial landing state from any story mode and keeps fallback readable", () => {
+    const controller = new StoryController(STORY_WORLD_V0_1);
+    const initial = controller.getState();
+    controller.beginStory();
+    controller.next();
+    controller.exploreFreely();
+    controller.selectNode("mss");
+    controller.setAboutOpen(true);
+    controller.setStoryListOpen(true);
+    controller.returnHome();
+    expect(controller.getState()).toEqual(initial);
+    controller.returnToHuman();
+    controller.returnHome(true);
+    expect(controller.getState()).toEqual({ ...initial, storyListOpen: true });
+  });
+
   it("keeps the truthfulness boundary in both locales", () => {
     expect(localizedTruthfulnessNotice(STORY_WORLD_V0_1, "en")).toContain("hidden AI cognition");
     expect(localizedTruthfulnessNotice(STORY_WORLD_V0_1, "th")).toContain("กระบวนการรับรู้ภายในที่ซ่อนอยู่ของ AI");

@@ -8,6 +8,8 @@ import "./styles/mss-workspace.css";
 import "./styles/lli.css";
 import "./styles/quiet-boot.css";
 import "./styles/project-h.css";
+import "./styles/global-navigation.css";
+import { mountGlobalNavigation, localizeGlobalNavigation, type GlobalDestination } from "./ui/GlobalNavigation";
 import { ProjectHView } from "./projecth/ProjectHView";
 import { QuietBoot } from "./cognitive/QuietBoot";
 import { LliView } from "./lli/LliView";
@@ -71,6 +73,8 @@ const localeController = new LocaleController();
 const interactionSound = new InteractionSound();
 let scene: StoryScene | undefined;
 let destroyed = false;
+let globalNavigationInProgress = false;
+let ntsFromShortcut = false;
 let visible = !document.hidden;
 const webglAvailable = supportsWebGL();
 if (!webglAvailable) nts.setDom(true);
@@ -119,6 +123,7 @@ const overlay = new StoryOverlay(STORY_WORLD_V0_1, {
       onFinish: () => overlay.setAboutReplaySuspended(false),
     });
     opening.setLocale(localeController.getLocale());
+    mountOpeningNavigation();
   },
   setLocale: (locale) => localeController.setLocale(locale),
   enableSound: () => interactionSound.enableSound(),
@@ -171,7 +176,7 @@ const mindhomeView = new MindHomeView({
 });
 stage.append(mindhomeView.element);
 const mssView = new MssView({
-  return: returnFromMss, locale: locale => localeController.setLocale(locale),
+  return: returnFromMss, ecosystem: () => navigateGlobally("ecosystem"), locale: locale => localeController.setLocale(locale),
   scroll: progress => scene?.scrollMss(progress),
   reveal: () => scene?.revealMssWorkspace() ?? false,
   dismiss: () => scene?.resetMssWorkspaceReveal(),
@@ -204,6 +209,30 @@ const boot = new QuietBoot({
   },
 });
 stage.append(boot.element);
+
+// Each presentation supplies a header; the same two controls use one application contract.
+const worldNavigation = mountGlobalNavigation(overlay.element.querySelector(".story-header .language-switch")!, navigateGlobally);
+for (const [view, selector] of [
+  [ntsView, '.nts-tools [data-nts="en"]'], [mindhomeView, ".mindhome-languages"],
+  [mssView, ".mss-languages"], [lliView, ".lli-locale"],
+  [projectHView, ".project-h-locales"], [boot, ".quiet-boot__language"],
+] as const) mountGlobalNavigation(view.element.querySelector(selector)!, navigateGlobally);
+overlay.element.querySelector(".wordmark")!.addEventListener("click", () => navigateGlobally("home"));
+
+function refreshWorldNavigation(): void {
+  const state = controller.getState();
+  const landing = state.entryOpen && !ecosystem.getState().open && (!webglAvailable || !state.storyListOpen);
+  worldNavigation.querySelector<HTMLButtonElement>('[data-global-nav="home"]')!.hidden = landing;
+  worldNavigation.querySelector<HTMLButtonElement>('[data-global-nav="ecosystem"]')!.hidden = ecosystem.getState().open && !projectHJourneyActive && !nutuensaiJourney.active;
+}
+
+function mountOpeningNavigation(): void {
+  const controls = stage.querySelector(".foundational-opening__controls");
+  if (!controls) return;
+  mountGlobalNavigation(controls, navigateGlobally);
+  localizeGlobalNavigation(stage, localeController.getLocale());
+}
+
 
 if (webglAvailable) {
   scene = new StoryScene(stage, {
@@ -247,6 +276,7 @@ const unsubscribe = controller.subscribe((state) => {
   refreshSceneActivity();
   overlay.render(state);
   previousState = state;
+  refreshWorldNavigation();
 });
 
 let ecosystemWasOpen = false;
@@ -266,11 +296,13 @@ const unsubscribeEcosystem = ecosystem.subscribe((state) => {
     returnFocus?.focus({ preventScroll: true });
   }
   ecosystemWasOpen = state.open;
+  refreshWorldNavigation();
 });
 
 const unsubscribeNutuensaiJourney = nutuensaiJourney.subscribe(state => {
   scene?.setNutuensaiJourneyActive(nutuensaiJourney.active);
   ecosystemView.setJourney(state);
+  refreshWorldNavigation();
 });
 
 function startNutuensaiStory(source: NutuensaiStorySource, trigger: HTMLButtonElement): void {
@@ -327,11 +359,12 @@ function advanceNutuensaiJourney(): void {
 /** Consume the authored intent before entering a bounded destination presentation. */
 function continueNtsVisit(request: NtsVisitRequest): void {
   lastNtsVisitRequest = request;
-  enterNts();
+  enterNts(true);
 }
 
-function enterNts(): void {
+function enterNts(fromShortcut = false): void {
   if (destroyed || nts.active || mindhomeState.active || mssActive || projectHActive || !ecosystem.getState().open || ecosystem.getState().selectedNodeId !== "nutuensai") return;
+  ntsFromShortcut = fromShortcut;
   scene?.focusNutuensaiJourney(true);
   feedback(nts.enter(prefersReducedMotion() || !scene));
 }
@@ -399,13 +432,15 @@ function finishMondayJourney(): void {
   enterProjectH();
 }
 
-function cancelMondayJourney(): void {
+function cancelMondayJourney(exit = true): void {
   if (!projectHJourneyActive) return;
   projectHJourneyActive = false;
   projectHReturnToLanding = false;
   scene?.cancelProjectHJourney();
   ecosystemView.setMondayJourney(false);
-  ecosystem.exit();
+  if (exit) ecosystem.exit();
+  else scene?.resetEcosystemOverview();
+  refreshWorldNavigation();
 }
 
 function enterProjectH(): void {
@@ -472,6 +507,8 @@ function enterMss(): void {
   overlay.element.inert = true;
   overlay.element.hidden = true;
   stage.classList.add("is-mss");
+  mssView.element.dataset.returnOrigin = mssReturnToLanding ? "home" : "ecosystem";
+  mssView.setLocale(localeController.getLocale());
   mssView.open();
   feedback(true);
   void scene?.enterMss();
@@ -500,6 +537,7 @@ async function enterMindHome(): Promise<void> {
   mindhomeState = { ...closedMindHome(), active: true, phase: "loading" };
   overlay.element.inert = true; overlay.element.hidden = true;
   stage.classList.add("is-mindhome");
+  mindhomeView.element.dataset.returnOrigin = mindhomeReturnToLanding ? "home" : "ecosystem";
   mindhomeView.render(mindhomeState); mindhomeView.focusHeading(); feedback(true); refreshSceneActivity();
   if (!scene) return;
   const ready = await scene.enterMindHome(() => {
@@ -561,7 +599,7 @@ const unsubscribeNts = nts.subscribe(state => {
     ecosystemView.render(ecosystem.getState()); ecosystemView.focusVisitNts();
   }
   if (nts.active) scene?.presentNts(state);
-  if (beginReturn) scene?.returnFromNts();
+  if (beginReturn) scene?.returnFromNts(globalNavigationInProgress);
   ntsView.render(state);
   refreshSceneActivity();
   if (entering) ntsView.focusHeading();
@@ -586,6 +624,7 @@ function cancelNutuensaiJourney(settleInEcosystem: boolean): void {
 }
 
 opening = new FoundationalOpening(stage, overlay.element, prefersReducedMotion());
+mountOpeningNavigation();
 const stopReducedMotionObserver = observeReducedMotion((reduced) => {
   scene?.setReducedMotion(reduced); opening.setReducedMotion(reduced); boot.setReducedMotion(reduced);
   if (nts.active) scene?.presentNts(nts.getState());
@@ -603,7 +642,60 @@ const stopVisibilityObserver = observeDocumentVisibility((nextVisible) => {
   if (nextVisible) advanceNutuensaiJourney();
   if (nextVisible) advanceNts();
 });
-const unsubscribeLocale = localeController.subscribe((locale) => { overlay.setLocale(locale); ecosystemView.setLocale(locale); ntsView.setLocale(locale); mindhomeView.setLocale(locale); mssView.setLocale(locale); lliView.setLocale(locale); projectHView.setLocale(locale); boot.setLocale(locale); opening.setLocale(locale); });
+const unsubscribeLocale = localeController.subscribe((locale) => { overlay.setLocale(locale); ecosystemView.setLocale(locale); ntsView.setLocale(locale); mindhomeView.setLocale(locale); mssView.setLocale(locale); lliView.setLocale(locale); projectHView.setLocale(locale); boot.setLocale(locale); opening.setLocale(locale); localizeGlobalNavigation(stage, locale); });
+
+/** Explicit destinations share cleanup with local Return, but ignore entry provenance. */
+function navigateGlobally(destination: GlobalDestination): void {
+  if (destroyed || globalNavigationInProgress || overlay.isCreatorOpen()) return;
+  globalNavigationInProgress = true;
+  try {
+    const fromShortcut = mindhomeReturnToLanding || mssReturnToLanding || lliReturnToLanding
+      || projectHReturnToLanding || (nts.active && ntsFromShortcut) || nutuensaiJourney.active || projectHJourneyActive;
+    opening?.skipOpening();
+    if (controller.getState().aboutOpen) controller.setAboutOpen(false);
+    cancelNutuensaiJourney(false);
+    nutuensaiJourney.reset();
+    if (projectHJourneyActive) cancelMondayJourney(false);
+    if (boot.active) releaseBoot();
+
+    // Keep the ecosystem mounted while destination-owned resources are released.
+    mindhomeReturnToLanding = mssReturnToLanding = lliReturnToLanding = projectHReturnToLanding = false;
+    if (projectHActive) returnFromProjectH();
+    if (lliActive) returnFromLli();
+    if (mssActive) returnFromMss();
+    if (mindhomeState.active) returnFromMindHome();
+    if (nts.active) {
+      nts.requestReturn();
+      nts.finishReturn();
+    }
+    ntsFromShortcut = false;
+    lastNtsVisitRequest = undefined;
+    requestedReturnFocus = null;
+    if (destination === "home") {
+      ecosystem.exit();
+      controller.returnHome(!webglAvailable);
+      scene?.resetCamera();
+      const landingFocus = overlay.element.querySelector<HTMLElement>(webglAvailable
+        ? '.entry-card [data-action="begin"]' : '.story-list h2');
+      if (!webglAvailable && landingFocus) landingFocus.tabIndex = -1;
+      landingFocus?.focus({ preventScroll: true });
+    } else {
+      const alreadyOpen = ecosystem.getState().open;
+      const previousContext = alreadyOpen && !fromShortcut;
+      if (!alreadyOpen) ecosystem.enter();
+      if (!previousContext) {
+        if (ecosystem.getState().selectedNodeId) ecosystem.select();
+        if (alreadyOpen) scene?.resetEcosystemOverview();
+      }
+      if (ecosystem.getState().listOpen && webglAvailable) ecosystem.setListOpen(false);
+      if (!previousContext || !ecosystem.getState().selectedNodeId) ecosystemView.focusHeading();
+    }
+    refreshWorldNavigation();
+    refreshSceneActivity();
+    window.scrollTo({ top: 0, behavior: "instant" });
+    feedback(true);
+  } finally { globalNavigationInProgress = false; }
+}
 
 const onKeyDown = (event: KeyboardEvent): void => {
   if (event.key !== "Escape") return;

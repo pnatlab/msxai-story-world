@@ -273,6 +273,15 @@ export class StoryScene {
     this.requestRender();
   }
 
+  public resetEcosystemOverview(): void {
+    if (!this.ecosystem.isOpen) return;
+    this.nutuensaiJourneyFocused = false;
+    this.allowManualControl = true;
+    this.director.moveTo(ecosystemCamera(this.lastPortrait), true);
+    this.pointerStart = undefined;
+    this.requestRender();
+  }
+
   public selectEcosystemNode(id?: string): void { this.ecosystem.select(id); this.requestRender(); }
 
   /** Reuse this renderer, while the photograph keeps its own fixed image-space camera. */
@@ -592,10 +601,10 @@ export class StoryScene {
   public setNtsMemoryLift(active: boolean): void { this.nts?.setMemoryLift(active); }
   public get canSmileNts(): boolean { return this.nts?.canSmile ?? false; }
   public smileNts(): boolean { return this.nts?.smile() ?? false; }
-  public returnFromNts(): void {
+  public returnFromNts(immediate = false): void {
     ++this.ntsGeneration;
     this.ecosystem.resize(this.lastPortrait);
-    this.nts?.beginReturn(this.reducedMotion, this.ecosystem.journeyCamera());
+    this.nts?.beginReturn(immediate || this.reducedMotion, this.ecosystem.journeyCamera());
     this.fieldMotionUntil = performance.now() + (this.reducedMotion ? 0 : 700); this.requestRender();
   }
   public finishNtsReturn(): void {

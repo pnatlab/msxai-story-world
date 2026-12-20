@@ -103,6 +103,7 @@ export class FoundationalOpening {
     this.visible = visible;
     this.stopFrame(); this.schedule();
   }
+  skipOpening(): void { this.finish(true, false); }
   dispose(): void { this.finish(false, false); }
 
   private readonly tick = (now: number): void => {

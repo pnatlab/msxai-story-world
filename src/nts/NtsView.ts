@@ -222,6 +222,9 @@ export class NtsView {
     const mark = this.element.querySelector<HTMLButtonElement>('[data-nts="inspect-mark"]')!;
     mark.textContent = MARK_COPY[this.locale].inspect; mark.hidden = dom || this.avatarFailed || !state.inspection || state.markInspection || state.introduction;
     mark.disabled = !this.actions.project?.()?.mark || state.phase !== "settled";
+    const localBack = this.element.querySelector<HTMLButtonElement>('[data-nts="return"]')!;
+    localBack.textContent = this.locale === "en" ? "← Back" : "← ย้อนกลับ";
+    localBack.setAttribute("aria-label", c.return);
     const markBack = this.element.querySelector<HTMLButtonElement>('[data-nts="mark-back"]')!;
     markBack.textContent = MARK_COPY[this.locale].back; markBack.hidden = !state.markInspection;
     for (const name of ["meet", "inspect"]) this.element.querySelector<HTMLButtonElement>(`[data-nts="${name}"]`)!.hidden = state.markInspection;

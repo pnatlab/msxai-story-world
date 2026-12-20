@@ -1,0 +1,64 @@
+/* Shared icon controls remain in the owning header's document flow. */
+.global-navigation { display: inline-flex; align-items: center; justify-content: flex-end; flex: 0 0 auto; gap: 4px; }
+.global-navigation:empty, [inert] .global-navigation { display: none; }
+.global-navigation button[data-global-nav] {
+  display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px;
+  min-width: 44px; min-height: 44px; padding: 0; border: 1px solid #9cd8ed66;
+  border-radius: 50%; background: #102f49eb; color: #e3f8ff; cursor: pointer;
+  box-shadow: none; touch-action: manipulation; transition-property: none;
+}
+.global-navigation button[data-global-nav]:hover { background: #285571; border-color: #c3edff; }
+.global-navigation button[data-global-nav]:focus-visible { outline: 2px solid #f6df9b; outline-offset: 2px; }
+.global-navigation svg { width: 22px; height: 22px; margin: 0; stroke: currentColor; transition-property: none; }
+.wordmark { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; flex-shrink: 0; }
+.story-header { z-index: 2; }
+.story-header__actions { align-items: center; justify-content: flex-end; }
+.story-header__secondary { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .45rem; }
+.story-header .global-navigation { margin-inline-start: auto; }
+.story-header .global-navigation:has(button[hidden] + button[hidden]) { display: none; }
+.foundational-opening > .global-navigation { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); z-index: 1; }
+.quiet-boot__header .global-navigation, .project-h-header .global-navigation { margin-left: auto; }
+.quiet-boot:not([data-os-phase="boot"]) .global-navigation button[data-global-nav],
+.project-h-destination[data-phase="intelligence"] .global-navigation button[data-global-nav] {
+  color: #173e55; background: #eaf6fc; border-color: #47799080;
+}
+.quiet-boot:not([data-os-phase="boot"]) .global-navigation button[data-global-nav]:hover,
+.project-h-destination[data-phase="intelligence"] .global-navigation button[data-global-nav]:hover { background: #cce9f3; }
+.project-h-destination[data-phase="intelligence"] .global-navigation svg { stroke: #173e55; }
+.project-h-destination[data-phase="intelligence"] .project-h-locales button { color: #263a46; transition-property: none; }
+@media (max-width: 1050px) {
+  .story-header { gap: .45rem; }
+  .story-header__secondary { gap: .3rem; }
+  .story-header__secondary .quiet-button { font-size: .75rem; padding: .4rem .6rem; }
+  .story-header .sound-toggle__label { display: none; }
+}
+@media (max-width: 720px) {
+  .story-header { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .3rem; }
+  .story-header__actions { display: contents; }
+  .story-header__secondary { grid-row: 2; grid-column: 1 / -1; justify-content: flex-end; }
+  .story-header .wordmark { grid-row: 1; grid-column: 1; font-size: .85rem; white-space: normal; }
+  .story-header .global-navigation { grid-row: 1; grid-column: 2; }
+  .story-header .language-switch { grid-row: 1; grid-column: 3; }
+  .story-header__secondary .quiet-button { font-size: .69rem; padding: .36rem .48rem; }
+  .free-mode-cue { display: none; }
+  .story-overlay:not(.is-ecosystem) .story-copy { top: 8.4rem; }
+  .story-overlay.is-ecosystem .ecosystem-heading { top: max(7.4rem, 17%); }
+  .lli-header, .project-h-header { gap: .35rem; }
+  .lli-header .lli-brand, .project-h-header .project-h-brand { flex: 1 0 100%; }
+  .lli-header { flex-wrap: wrap; }
+  .lli-header .global-navigation { margin-inline-start: auto; }
+  .lli-header .quiet-button, .project-h-header .project-h-return { padding-inline: .55rem; font-size: .72rem; }
+  .mindhome-header { position: sticky; top: 0; z-index: 4; background: #173b46; }
+  .mindhome-header-actions { max-width: 100%; }
+  .mindhome-header-actions .global-navigation { margin-inline-start: auto; }
+  .mss-actions .global-navigation { order: -1; }
+  .nts-tools { flex-wrap: wrap; }
+  .nts-tools .global-navigation { margin-inline-start: auto; }
+}
+@media (max-height: 520px) and (min-width: 721px) {
+  .story-header { top: 8px; }
+}
+
+@media (max-height: 560px) {
+  .foundational-opening__quote { margin-top: 4rem; }
+}

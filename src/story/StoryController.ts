@@ -24,6 +24,10 @@ export class StoryController {
     return () => this.listeners.delete(listener);
   }
 
+  public returnHome(fallback = false): void {
+    this.setState({ ...INITIAL_STORY_STATE, storyListOpen: fallback });
+  }
+
   public beginStory(): void {
     this.setState({ mode: "guided", beatIndex: 1, selectedNodeId: "human", entryOpen: false });
   }

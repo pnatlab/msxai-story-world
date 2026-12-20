@@ -91,7 +91,10 @@ export class ProjectHView {
     this.updateReturn();
   }
   private updateReturn() {
-    this.element.querySelector("[data-project-h=return]")!.textContent = "← " + PROJECT_H_COPY[this.locale][this.phase === "observation" ? (this.fromLanding ? "landing" : "return") : "observation"];
+    const back = this.element.querySelector<HTMLButtonElement>("[data-project-h=return]")!;
+    const label = PROJECT_H_COPY[this.locale][this.phase === "observation" ? (this.fromLanding ? "landing" : "return") : "observation"];
+    back.textContent = "← " + (this.phase === "observation" ? (this.locale === "en" ? "Back" : "ย้อนกลับ") : label);
+    back.setAttribute("aria-label", label);
   }
   setLocale(locale: Locale) {
     this.locale = locale;

@@ -90,7 +90,9 @@ export class MindHomeView {
     }
     this.presence.setAttribute("aria-label", copy.presenceAlt[state.displayedCondition]);
     this.updatePresence();
-    this.element.querySelector('[data-mindhome="return"]')!.textContent = copy.return;
+    const back = this.element.querySelector<HTMLButtonElement>('[data-mindhome="return"]')!;
+    back.textContent = this.locale === "en" ? "← Back" : "← ย้อนกลับ";
+    back.setAttribute("aria-label", this.element.dataset.returnOrigin === "home" ? (this.locale === "en" ? "Back to Home" : "กลับหน้าแรก") : copy.return);
     this.element.querySelector(".mindhome-languages")!.setAttribute("aria-label", copy.language);
     this.element.querySelector(".mindhome-conditions")!.setAttribute("aria-label", copy.conditions);
     this.element.querySelector<HTMLElement>(".mindhome-editorial-eyebrow")!.textContent = copy.editorialEyebrow;

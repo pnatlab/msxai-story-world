@@ -59,13 +59,15 @@ export class StoryOverlay {
     this.element.className = "story-overlay";
     this.element.innerHTML = `
       <header class="story-header">
-        <a class="wordmark" href="./" data-copy="wordmark">MSxAI <span>Story World</span></a>
+        <button type="button" class="wordmark" data-copy="wordmark">MSxAI <span>Story World</span></button>
         <p class="free-mode-cue" data-copy="free-mode" hidden></p>
         <div class="story-header__actions">
+          <div class="story-header__secondary">
           <button class="quiet-button" type="button" data-action="show-about" data-copy="show-about"></button>
           <button class="quiet-button" type="button" data-action="show-creator" data-copy="show-creator"></button>
           <button class="quiet-button" type="button" data-action="story-list" data-copy="story-list"></button>
           <button class="quiet-button sound-toggle" type="button" data-action="sound"></button>
+          </div>
           <div class="language-switch" role="group" data-copy-label="language">
             <button type="button" data-locale="en" aria-label="English">EN</button>
             <span aria-hidden="true">|</span>
@@ -85,7 +87,6 @@ export class StoryOverlay {
         <button class="quiet-button" type="button" data-action="explore" data-copy="explore"></button>
         <button class="quiet-button" type="button" data-action="reset" data-copy="reset"></button>
         <button class="quiet-button" type="button" data-action="human" data-copy="human"></button>
-        <button class="quiet-button" type="button" data-action="living-ecosystem"></button>
       </nav>
       <p class="truth-cue" data-copy="truth-cue"></p>
       <div class="node-labels" data-copy-label="conceptAnchors"></div>
@@ -336,7 +337,7 @@ export class StoryOverlay {
     document.title = copy.pageTitle;
     document.documentElement.lang = this.locale;
     this.element.querySelector<HTMLElement>('[data-copy="wordmark"]')!.innerHTML = `MSxAI <span>${copy.storyWorld}</span>`;
-    this.element.querySelector<HTMLElement>('[data-copy="wordmark"]')!.setAttribute("aria-label", copy.restart);
+    this.element.querySelector<HTMLElement>('[data-copy="wordmark"]')!.setAttribute("aria-label", this.locale === "en" ? "Home" : "หน้าแรก");
     this.element.querySelector<HTMLElement>('[data-copy="free-mode"]')!.textContent = copy.freeExplore;
     this.element.querySelector<HTMLElement>('[data-copy="show-about"]')!.textContent = copy.showAbout;
     this.element.querySelector<HTMLElement>('[data-copy="story-list"]')!.textContent = copy.storyList;

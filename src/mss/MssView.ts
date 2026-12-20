@@ -18,6 +18,7 @@ export class MssView {
 
   constructor(private readonly actions: {
     return: () => void;
+    ecosystem: () => void;
     locale: (locale: Locale) => void;
     scroll: (progress: number) => void;
     reveal: () => boolean;
@@ -58,7 +59,7 @@ export class MssView {
       </div>`;
     this.scroll = this.element.querySelector(".mss-scroll")!;
     this.orb = this.element.querySelector("[data-mss-orb]")!;
-    this.workspace = new WorkspacePreview(() => this.dismissWorkspace(), actions.return);
+    this.workspace = new WorkspacePreview(() => this.dismissWorkspace(), actions.ecosystem);
     this.workspace.element.id = "mss-workspace-preview";
     this.workspace.element.addEventListener("cancel", event => {
       event.preventDefault();
@@ -93,6 +94,9 @@ export class MssView {
     for (const key of ["workspace", "return", "scroll"] as const) {
       this.element.querySelector(`[data-mss-copy="${key}"]`)!.textContent = copy[key];
     }
+    const localBack = this.element.querySelector<HTMLButtonElement>('[data-mss="return"]')!;
+    localBack.querySelector("[data-mss-copy=return]")!.textContent = locale === "en" ? "Back" : "ย้อนกลับ";
+    localBack.setAttribute("aria-label", this.element.dataset.returnOrigin === "home" ? (locale === "en" ? "Back to Home" : "กลับหน้าแรก") : copy.return);
     this.element.querySelector(".mss-languages")!.setAttribute("aria-label", copy.language);
     this.element.querySelector(".mss-chapters")!.setAttribute("aria-label", copy.chapters);
     this.element.querySelectorAll<HTMLButtonElement>("[data-mss-locale]").forEach(button => {
