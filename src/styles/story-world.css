@@ -125,6 +125,46 @@ button:disabled { cursor: not-allowed; opacity: .42; }
 .about-dialog__panel .icon-button { position: absolute; top: .8rem; right: .8rem; }
 .about-dialog p { max-width: 29rem; color: #d0eaf1; line-height: 1.55; }
 
+.creator-dialog {
+  width: min(43rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: min(88dvh, 54rem);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid rgba(160, 225, 242, .4);
+  border-radius: 1.15rem;
+  color: #e9f8fc;
+  background: linear-gradient(150deg, rgba(10, 37, 59, .98), rgba(4, 18, 36, .98));
+  box-shadow: 0 28px 90px rgba(0, 5, 20, .64), inset 0 1px rgba(224, 250, 255, .06);
+}
+.creator-dialog::backdrop { background: rgba(1, 9, 22, .73); backdrop-filter: blur(6px); }
+.creator-dialog__panel { position: relative; padding: clamp(1.25rem, 4vw, 2.25rem); }
+.creator-dialog__close { position: absolute; top: 1rem; right: 1rem; }
+.creator-dialog__panel > .eyebrow { max-width: calc(100% - 3rem); }
+.creator-dialog__language { margin: .65rem 0 1rem; }
+.creator-dialog__identity { display: flex; align-items: center; gap: 1rem; margin: 1.15rem 0 .9rem; }
+.creator-dialog__mark { width: 3.1rem; height: 3.65rem; object-fit: contain; flex: 0 0 auto; }
+.creator-dialog__identity h2 { margin: 0; color: #f0fcff; font-size: clamp(1.8rem, 5vw, 2.3rem); font-weight: 560; letter-spacing: -.04em; }
+.creator-dialog__identity p { margin: .12rem 0 0; }
+.creator-dialog__name { color: #c4e5ee; }
+.creator-dialog__role { color: #92cddd; font-size: .93rem; }
+.creator-dialog__panel p { max-width: 38rem; line-height: 1.58; }
+.creator-dialog__introduction { margin: 1.25rem 0 .5rem; color: #e6f5f8; font-size: 1.08rem; }
+.creator-dialog__statement { margin: .45rem 0 1.25rem; color: #b5d9e3; }
+.creator-dialog__section { border-top: 1px solid rgba(161, 220, 236, .18); padding-top: .9rem; margin-top: .9rem; }
+.creator-dialog__section h3 { margin: 0; color: #dcf6fc; font-size: 1rem; font-weight: 620; }
+.creator-dialog__section p { margin: .38rem 0 .65rem; color: #b8d6df; font-size: .91rem; }
+.creator-dialog__link { display: inline-block; color: #b7edfa; font-weight: 620; text-underline-offset: .2em; }
+.creator-dialog__email-row { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem .8rem; }
+.creator-dialog__email { color: #effbff; text-underline-offset: .2em; overflow-wrap: anywhere; }
+.creator-dialog__copy { border: 1px solid rgba(162, 222, 239, .42); border-radius: 999px; padding: .35rem .65rem; color: #dcf7fd; background: rgba(20, 68, 90, .65); cursor: pointer; font-size: .78rem; }
+.creator-dialog__copy:hover, .creator-dialog__copy:focus-visible { background: rgba(39, 105, 131, .85); }
+.creator-dialog__feedback { margin: .55rem 0 0 !important; color: #b7edc8 !important; font-size: .8rem; }
+.creator-dialog__principle { margin: 1.3rem 0 .5rem; padding: .9rem 0 0; border: 0; border-top: 1px solid rgba(161, 220, 236, .18); color: #ccebf3; font-size: .92rem; line-height: 1.55; }
+.creator-dialog__signature { margin: .55rem 0 0; color: #8fc4d3; font-size: .78rem; letter-spacing: .025em; }
+
 .story-list { position: absolute; z-index: 3; top: 5.3rem; right: clamp(1rem, 8vw, 8rem); bottom: 1.3rem; left: clamp(1rem, 8vw, 8rem); max-width: 56rem; margin: auto; overflow: auto; padding: clamp(1.1rem, 3vw, 2rem); border-radius: 1.2rem; color: #e8f8fb; }
 .story-list__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .story-list__header > div > p:last-child, .story-list__relationship p { color: #b8dae4; line-height: 1.5; }
@@ -142,8 +182,8 @@ button:disabled { cursor: not-allowed; opacity: .42; }
 .story-list__relationships { display: grid; gap: .32rem; margin: .7rem 0; padding-left: 1.1rem; color: #d5edf3; line-height: 1.4; }
 
 @media (max-width: 720px) {
-  .story-header { align-items: flex-start; }
-  .story-header__actions { justify-content: flex-end; max-width: 13.5rem; gap: .4rem; }
+  .story-header { align-items: flex-start; flex-wrap: wrap; }
+  .story-header__actions { justify-content: flex-end; max-width: 100%; gap: .4rem; }
   .story-header__actions .quiet-button { padding: .48rem .62rem; font-size: .78rem; }
   .story-copy { top: 7.7rem; left: 1rem; width: calc(100vw - 2rem); }
   .story-copy h1 { font-size: 2.15rem; }
@@ -155,12 +195,19 @@ button:disabled { cursor: not-allowed; opacity: .42; }
   .story-controls .quiet-button, .story-controls .primary-button { padding: .48rem .62rem; font-size: .78rem; }
   .node-label { min-width: 5.9rem; font-size: .72rem; }
   .story-list { top: 8.4rem; right: 1rem; bottom: 1rem; left: 1rem; }
+  .creator-dialog { width: calc(100vw - 1rem); max-height: calc(100dvh - 1rem); border-radius: .9rem; }
+  .creator-dialog__panel { padding: 1.2rem; }
+  .creator-dialog__close { top: .7rem; right: .7rem; }
+  .creator-dialog__identity { gap: .7rem; margin-top: .9rem; }
+  .creator-dialog__mark { width: 2.45rem; height: 2.95rem; }
+  .creator-dialog__identity h2 { font-size: 1.8rem; }
+  .creator-dialog__introduction { font-size: 1rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
-.story-overlay.is-ecosystem > :not(.story-header):not(.living-ecosystem):not(.about-dialog) { display: none; }
+.story-overlay.is-ecosystem > :not(.story-header):not(.living-ecosystem):not(.about-dialog):not(.creator-dialog) { display: none; }
 .story-overlay.is-ecosystem .free-mode-cue { display: none; }
 .story-overlay > .living-ecosystem { position: absolute; inset: 0; pointer-events: none; }
 .living-ecosystem[hidden] { display: none; }

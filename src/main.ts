@@ -607,6 +607,11 @@ const unsubscribeLocale = localeController.subscribe((locale) => { overlay.setLo
 
 const onKeyDown = (event: KeyboardEvent): void => {
   if (event.key !== "Escape") return;
+  if (overlay.isCreatorOpen()) {
+    event.preventDefault(); event.stopImmediatePropagation();
+    overlay.closeCreator();
+    return;
+  }
   if (boot.active) {
     event.preventDefault(); event.stopImmediatePropagation();
     cancelBoot();

@@ -1,7 +1,8 @@
 import { cognitiveMark, QUIET_BOOT_COPY } from "../cognitive/QuietBoot";
+import uranus from "../cognitive/uranus.svg";
 import type { StoryState } from "../story/storyState";
 import type { Locale } from "../story/localeState";
-import { localizedBeat, localizedNode, localizedNextLabel, localizedTruthfulnessNotice, localizedWorldTitle, MEANING_COPY, UI_COPY } from "../i18n";
+import { CREATOR_COPY, localizedBeat, localizedNode, localizedNextLabel, localizedTruthfulnessNotice, localizedWorldTitle, MEANING_COPY, UI_COPY } from "../i18n";
 import type { StoryWorldDefinition } from "../world/world.schema";
 import { createAccessibleStoryView } from "./AccessibleStoryView";
 import { FOUNDATIONAL_ATTRIBUTION, FOUNDATIONAL_QUOTE } from "./foundationalOpeningModel";
@@ -41,6 +42,11 @@ export class StoryOverlay {
   private readonly detail = document.createElement("aside");
   private readonly entry = document.createElement("section");
   private readonly about = document.createElement("section");
+  private readonly creator = document.createElement("dialog");
+  private creatorTrigger?: HTMLButtonElement;
+  private creatorOpen = false;
+  private copyFeedbackTimer?: ReturnType<typeof setTimeout>;
+  private copyFeedback: "copied" | "failed" | undefined;
   private readonly storyList: ReturnType<typeof createAccessibleStoryView>;
   private currentState?: StoryState;
   private aboutReplaySuspended = false;
@@ -57,6 +63,7 @@ export class StoryOverlay {
         <p class="free-mode-cue" data-copy="free-mode" hidden></p>
         <div class="story-header__actions">
           <button class="quiet-button" type="button" data-action="show-about" data-copy="show-about"></button>
+          <button class="quiet-button" type="button" data-action="show-creator" data-copy="show-creator"></button>
           <button class="quiet-button" type="button" data-action="story-list" data-copy="story-list"></button>
           <button class="quiet-button sound-toggle" type="button" data-action="sound"></button>
           <div class="language-switch" role="group" data-copy-label="language">
@@ -131,6 +138,36 @@ export class StoryOverlay {
     this.about.querySelector(".foundational-note blockquote")!.textContent = FOUNDATIONAL_QUOTE;
     this.about.querySelector(".foundational-note figcaption")!.textContent = FOUNDATIONAL_ATTRIBUTION;
 
+    this.creator.className = "creator-dialog";
+    this.creator.setAttribute("aria-labelledby", "creator-title");
+    this.creator.innerHTML = `
+      <div class="creator-dialog__panel">
+        <button class="icon-button creator-dialog__close" type="button" data-action="close-creator">×</button>
+        <p class="eyebrow" data-creator-copy="eyebrow"></p>
+        <div class="creator-dialog__language language-switch" role="group" data-copy-label="language"><button type="button" data-locale="en" aria-label="English">EN</button><span aria-hidden="true">|</span><button type="button" data-locale="th" aria-label="ภาษาไทย">TH</button></div>
+        <div class="creator-dialog__identity">
+          <img class="creator-dialog__mark" src="${uranus}" alt="" aria-hidden="true">
+          <div><h2 id="creator-title">pnat</h2><p class="creator-dialog__name" data-creator-copy="name"></p><p class="creator-dialog__role" data-creator-copy="role"></p></div>
+        </div>
+        <p class="creator-dialog__introduction" data-creator-copy="introduction"></p>
+        <p class="creator-dialog__statement" data-creator-copy="statement"></p>
+        <section class="creator-dialog__section" aria-labelledby="creator-writing-title">
+          <h3 id="creator-writing-title" data-creator-copy="writingTitle"></h3>
+          <p data-creator-copy="writingDescription"></p>
+          <a class="creator-dialog__link" href="https://medium.com/@peeranat.earth" target="_blank" rel="noopener noreferrer" data-creator-copy="medium"></a>
+        </section>
+        <section class="creator-dialog__section" aria-labelledby="creator-contact-title">
+          <h3 id="creator-contact-title" data-creator-copy="contactTitle"></h3>
+          <p data-creator-copy="contactDescription"></p>
+          <div class="creator-dialog__email-row"><a class="creator-dialog__email" href="mailto:peeranat.earth@gmail.com">peeranat.earth@gmail.com</a><button class="creator-dialog__copy" type="button" data-action="copy-creator-email"></button></div>
+          <p class="creator-dialog__feedback" role="status" aria-live="polite" data-creator-copy="feedback" hidden></p>
+        </section>
+        <blockquote class="creator-dialog__principle" data-creator-copy="principle"></blockquote>
+        <p class="creator-dialog__signature" data-creator-copy="signature"></p>
+      </div>`;
+    this.element.append(this.creator);
+    this.creator.addEventListener("close", () => this.onCreatorClosed());
+
     this.storyList = createAccessibleStoryView(world, {
       selectNode: actions.selectNode,
       back: actions.back,
@@ -204,6 +241,12 @@ export class StoryOverlay {
     this.locale = locale;
     this.renderStaticCopy();
     if (this.currentState) this.render(this.currentState);
+  }
+
+  public isCreatorOpen(): boolean { return this.creatorOpen; }
+
+  public closeCreator(): void {
+    if (this.creator.open) this.creator.close();
   }
 
   public setAboutReplaySuspended(suspended: boolean): void {
@@ -312,6 +355,19 @@ export class StoryOverlay {
     fallback.textContent = this.fallbackMessage?.[this.locale] ?? "";
     fallback.hidden = !this.fallbackMessage;
     this.about.setAttribute("aria-label", copy.showAbout);
+    this.element.querySelector<HTMLElement>('[data-copy="show-creator"]')!.textContent = copy.showCreator;
+    this.creator.setAttribute("aria-label", copy.showCreator);
+    const creatorCopy = CREATOR_COPY[this.locale];
+    this.creator.querySelectorAll<HTMLElement>("[data-creator-copy]").forEach((element) => {
+      const key = element.dataset.creatorCopy;
+      if (key === "feedback") {
+        const feedback = this.copyFeedback;
+        element.textContent = feedback ? (feedback === "copied" ? creatorCopy.emailCopied : creatorCopy.emailCopyFailed) : "";
+        element.hidden = !feedback;
+      } else if (key && key in creatorCopy) {
+        element.textContent = creatorCopy[key as keyof typeof creatorCopy];
+      }
+    });
     this.element.querySelector<HTMLElement>('[data-copy="meaning"]')!.textContent = copy.meaning;
     this.element.querySelector<HTMLElement>('[data-copy="meaning-title"]')!.textContent = MEANING_COPY[this.locale].title;
     this.element.querySelector<HTMLElement>('[data-copy="meaning-boundary"]')!.textContent = localizedTruthfulnessNotice(this.world, this.locale);
@@ -321,6 +377,8 @@ export class StoryOverlay {
     this.element.querySelector<HTMLElement>('[data-copy-label="conceptAnchors"]')!.setAttribute("aria-label", copy.conceptAnchors);
     this.element.querySelector<HTMLElement>('[data-copy-label="language"]')!.setAttribute("aria-label", copy.language);
     this.element.querySelector<HTMLButtonElement>('[data-action="close-about"]')!.setAttribute("aria-label", copy.closeAbout);
+    this.creator.querySelector<HTMLButtonElement>("[data-action='close-creator']")!.setAttribute("aria-label", copy.closeCreator);
+    this.creator.querySelector<HTMLButtonElement>("[data-action='copy-creator-email']")!.textContent = creatorCopy.copyEmail;
     this.renderSoundControl();
     this.element.querySelectorAll<HTMLButtonElement>("[data-locale]").forEach((button) => {
       const active = button.dataset.locale === this.locale;
@@ -397,6 +455,9 @@ export class StoryOverlay {
     listen("story-list", () => { this.actions.setStoryListOpen(true); this.actions.playInteractionSound(); });
     listen("show-about", () => this.actions.setAboutOpen(true));
     listen("close-about", () => this.actions.setAboutOpen(false));
+    this.element.querySelector<HTMLButtonElement>('[data-action="show-creator"]')!.addEventListener("click", (event) => this.openCreator(event.currentTarget as HTMLButtonElement));
+    this.creator.querySelector<HTMLButtonElement>("[data-action='close-creator']")!.addEventListener("click", () => this.closeCreator());
+    this.creator.querySelector<HTMLButtonElement>("[data-action='copy-creator-email']")!.addEventListener("click", () => { void this.copyCreatorEmail(); });
     listen("replay-opening", () => this.actions.replayOpening(this.about.querySelector<HTMLButtonElement>('[data-action="replay-opening"]')!));
     listen("sound", () => {
       if (this.actions.isSoundEnabled()) {
@@ -429,6 +490,57 @@ export class StoryOverlay {
     button.dataset.soundState = enabled ? "on" : "off";
     button.setAttribute("aria-pressed", String(enabled));
     button.setAttribute("aria-label", enabled ? copy.turnSoundOff : copy.turnSoundOn);
+  }
+
+  private openCreator(trigger: HTMLButtonElement): void {
+    if (this.creatorOpen) return;
+    this.creatorTrigger = trigger;
+    this.creatorOpen = true;
+    this.copyFeedback = undefined;
+    this.renderCreatorCopy();
+    this.creator.showModal();
+    this.creator.querySelector<HTMLButtonElement>("[data-action='close-creator']")!.focus({ preventScroll: true });
+  }
+
+  private onCreatorClosed(): void {
+    if (!this.creatorOpen) return;
+    this.creatorOpen = false;
+    if (this.copyFeedbackTimer) clearTimeout(this.copyFeedbackTimer);
+    this.copyFeedbackTimer = undefined;
+    this.copyFeedback = undefined;
+    const trigger = this.creatorTrigger;
+    this.creatorTrigger = undefined;
+    trigger?.focus({ preventScroll: true });
+  }
+
+  private async copyCreatorEmail(): Promise<void> {
+    if (this.copyFeedbackTimer) clearTimeout(this.copyFeedbackTimer);
+    try {
+      await navigator.clipboard.writeText("peeranat.earth@gmail.com");
+      this.copyFeedback = "copied";
+    } catch {
+      this.copyFeedback = "failed";
+    }
+    this.renderCreatorCopy();
+    this.copyFeedbackTimer = setTimeout(() => {
+      this.copyFeedback = undefined;
+      this.copyFeedbackTimer = undefined;
+      this.renderCreatorCopy();
+    }, 2400);
+  }
+
+  private renderCreatorCopy(): void {
+    const copy = CREATOR_COPY[this.locale];
+    this.creator.querySelectorAll<HTMLElement>("[data-creator-copy]").forEach((element) => {
+      const key = element.dataset.creatorCopy;
+      if (key === "feedback") {
+        element.textContent = this.copyFeedback ? (this.copyFeedback === "copied" ? copy.emailCopied : copy.emailCopyFailed) : "";
+        element.hidden = !this.copyFeedback;
+      } else if (key && key in copy) {
+        element.textContent = copy[key as keyof typeof copy];
+      }
+    });
+    this.creator.querySelector<HTMLButtonElement>("[data-action='copy-creator-email']")!.textContent = copy.copyEmail;
   }
 }
 

@@ -28,6 +28,8 @@ export interface UiCopy {
   readonly storyWorld: string;
   readonly restart: string;
   readonly showAbout: string;
+  readonly showCreator: string;
+  readonly closeCreator: string;
   readonly storyList: string;
   readonly back: string;
   readonly next: string;
@@ -82,6 +84,8 @@ export const UI_COPY: Record<Locale, UiCopy> = {
     storyWorld: "Story World",
     restart: "Restart MSxAI 3D Story World",
     showAbout: "About / Meaning",
+    showCreator: "About the Creator",
+    closeCreator: "Close creator introduction",
     storyList: "Story List",
     back: "Back",
     next: "Next",
@@ -134,6 +138,8 @@ export const UI_COPY: Record<Locale, UiCopy> = {
     storyWorld: "โลกเรื่องเล่า",
     restart: "เริ่มโลกเรื่องเล่า MSxAI 3 มิติใหม่",
     showAbout: "เกี่ยวกับ / ความหมาย",
+    showCreator: "เกี่ยวกับผู้สร้าง",
+    closeCreator: "ปิดข้อมูลผู้สร้าง",
     storyList: "รายการเรื่องเล่า",
     back: "ย้อนกลับ",
     next: "ถัดไป",
@@ -165,6 +171,43 @@ export const UI_COPY: Record<Locale, UiCopy> = {
     unavailable3d: "มุมมองเรื่องเล่า 3 มิติไม่พร้อมใช้งานในเบราว์เซอร์นี้ แต่รายการเรื่องเล่าที่เข้าถึงได้ยังใช้งานได้เต็มรูปแบบ",
   },
 };
+
+export const CREATOR_COPY = {
+  en: {
+    eyebrow: "MSxAI / THE HUMAN BEHIND THE SYSTEM",
+    name: "Peeranat Muangsamrit",
+    role: "Creator & System Designer of MSxAI",
+    introduction: "Exploring the relationship between human intention, artificial intelligence, and meaningful human agency.",
+    statement: "I build AI tools that help people reflect and make their own decisions.",
+    writingTitle: "Writing & Research",
+    writingDescription: "Explore the ideas, field notes, research, and system philosophy behind MindfulSystem × AI.",
+    medium: "Read on Medium ↗",
+    contactTitle: "Professional Contact",
+    contactDescription: "For research, collaboration, and professional inquiries.",
+    copyEmail: "Copy email address",
+    emailCopied: "Email copied",
+    emailCopyFailed: "Copy unavailable. Select the email address to copy it.",
+    principle: "Preserve meaningful human agency with the minimum necessary human burden.",
+    signature: "MindfulSystem × AI | pnat",
+  },
+  th: {
+    eyebrow: "MSxAI / มนุษย์ผู้อยู่เบื้องหลังระบบ",
+    name: "Peeranat Muangsamrit",
+    role: "ผู้สร้างและผู้ออกแบบระบบ MSxAI",
+    introduction: "สำรวจความสัมพันธ์ระหว่างเจตนาของมนุษย์ ปัญญาประดิษฐ์ และอำนาจในการกำหนดและตัดสินใจของมนุษย์",
+    statement: "ผมพัฒนาเครื่องมือ AI ที่ช่วยให้ผู้คนสามารถทบทวน ทำความเข้าใจ และตัดสินใจด้วยตนเอง",
+    writingTitle: "งานเขียนและการวิจัย",
+    writingDescription: "สำรวจแนวคิด บันทึกการเรียนรู้ งานวิจัย และปรัชญาเบื้องหลัง MindfulSystem × AI",
+    medium: "อ่านบทความบน Medium ↗",
+    contactTitle: "ติดต่อทางวิชาชีพ",
+    contactDescription: "สำหรับการแลกเปลี่ยนด้านงานวิจัย ความร่วมมือ และการติดต่อทางวิชาชีพ",
+    copyEmail: "คัดลอกที่อยู่อีเมล",
+    emailCopied: "คัดลอกอีเมลแล้ว",
+    emailCopyFailed: "ไม่สามารถคัดลอกได้ โปรดเลือกที่อยู่อีเมลเพื่อคัดลอก",
+    principle: "รักษาอำนาจในการกำหนดและตัดสินใจของมนุษย์อย่างมีความหมาย โดยให้มนุษย์แบกรับภาระเท่าที่จำเป็น",
+    signature: "MindfulSystem × AI | pnat",
+  },
+} as const;
 
 export const MEANING_COPY: Record<Locale, { readonly title: string; readonly editorialParagraph: string; readonly relationshipClarification: string }> = {
   en: {
