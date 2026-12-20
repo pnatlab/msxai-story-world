@@ -32,15 +32,24 @@ test("three visits preserve renderer state, explicit activation and cancellation
     await expect(page.locator(root)).toHaveAttribute("data-phase","observation");
     await expect(page.locator("canvas")).toHaveCount(1);
     await page.locator(activate).evaluate((button: HTMLButtonElement) => {button.click();button.click();});
-    await expect(page.locator(root)).toHaveAttribute("data-phase","convergence");
+    await expect(page.locator(root)).toHaveAttribute("data-phase","awakening");
     const during=await inspect(page);
     expect(during.projectH?.transitioning).toBe(true);
+    await expect(page.locator(root)).toHaveAttribute("data-phase", round === 2 ? "convergence" : "seven-lights");
+    if (round === 0) await page.waitForTimeout(1000);
+    const lights = await inspect(page);
+    expect(lights.projectH?.sevenLights.visible).toBe(true);
+    expect(lights.projectH?.sevenLights.orbs).toEqual(["Viewer", "Plan", "Wave", "IU", "Entry", "Kernel"]);
     if(round===0){
+      await expect(page.locator(root)).toHaveAttribute("data-phase","convergence");
+      const converging = await inspect(page);
+      await expect(page.locator(root)).toHaveAttribute("data-phase","passage");
+      const passage = await inspect(page);
       await expect(page.locator(root)).toHaveAttribute("data-phase","intelligence",{timeout:10000});
       const settled=await rest(page);
       await page.waitForTimeout(350);
       expect((await inspect(page)).renderCount).toBe(settled.renderCount);
-      console.log("Project H resources",JSON.stringify({before:{gpu:before.gpu,geometries:before.geometryCount,materials:before.materialCount,calls:before.drawCalls}, observation:{gpu:active.gpu,geometries:active.geometryCount,materials:active.materialCount,calls:active.drawCalls,particles:active.projectH?.particles}, transition:{gpu:during.gpu,calls:during.drawCalls}, settled:{gpu:settled.gpu,calls:settled.drawCalls}}));
+      console.log("Project H resources",JSON.stringify({before:{gpu:before.gpu,geometries:before.geometryCount,materials:before.materialCount,calls:before.drawCalls}, observation:{gpu:active.gpu,geometries:active.geometryCount,materials:active.materialCount,calls:active.drawCalls,particles:active.projectH?.particles}, awakening:{gpu:during.gpu,calls:during.drawCalls}, lights:{gpu:lights.gpu,geometries:lights.geometryCount,materials:lights.materialCount,calls:lights.drawCalls,details:lights.projectH?.sevenLights}, convergence:{gpu:converging.gpu,calls:converging.drawCalls}, passage:{gpu:passage.gpu,calls:passage.drawCalls}, settled:{gpu:settled.gpu,calls:settled.drawCalls}}));
     }
     await page.keyboard.press("Escape");
     await expect(page.locator(root)).toHaveAttribute("data-phase","observation");
@@ -100,8 +109,8 @@ test("shortcut travel cancels safely, consumes one arrival and returns to the La
   // and replaces the resting edge material with the focused/receded pair.
   expect(after.geometryCount).toBe(cancelled.geometryCount + 3);
   expect(after.materialCount).toBe(cancelled.materialCount + 4);
-  expect(arrived.geometryCount).toBe(after.geometryCount + 5);
-  expect(arrived.materialCount).toBe(after.materialCount + 5);
+  expect(arrived.geometryCount).toBe(after.geometryCount + 8);
+  expect(arrived.materialCount).toBe(after.materialCount + 8);
   await shortcut.click();
   await expect(page.locator(root)).toBeVisible({timeout:10000});
   await expect(page.locator(root)).toHaveAttribute("data-renderer","webgl",{timeout:10000});
@@ -115,4 +124,29 @@ test("shortcut travel cancels safely, consumes one arrival and returns to the La
   expect(final.materialCount).toEqual(after.materialCount);
   expect(final.gpu.geometries).toBeLessThanOrEqual(after.gpu.geometries);
   expect(final.gpu.textures).toEqual(after.gpu.textures);
+});
+
+
+test("return during the golden passage cancels the cinematic and preserves a fresh activation", async ({page}) => {
+  await page.addInitScript(key => sessionStorage.setItem(key, "seen"), FOUNDATIONAL_SESSION_KEY);
+  await page.goto("/");
+  await page.locator('.entry-card [data-action="living-ecosystem"]').click();
+  await page.locator('.ecosystem-labels [data-ecosystem-node="wave-glass-project-h"]').click();
+  await page.locator(visit).click();
+  await expect(page.locator(root)).toHaveAttribute("data-renderer", "webgl");
+  await page.locator(activate).press("Enter");
+  await expect(page.locator(root)).toHaveAttribute("data-phase", "passage", {timeout:10000});
+  await page.locator(back).click();
+  await expect(page.locator(activate)).toBeFocused();
+  await expect(page.locator(root)).toHaveAttribute("data-phase", "observation");
+  const idle = await rest(page);
+  await page.waitForTimeout(1800);
+  expect((await inspect(page)).renderCount).toBe(idle.renderCount);
+  await expect(page.locator(root)).toHaveAttribute("data-phase", "observation");
+  await page.locator(activate).press("Space");
+  await expect(page.locator(root)).toHaveAttribute("data-phase", "awakening");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(activate)).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(visit)).toBeFocused();
 });

@@ -39,6 +39,7 @@ export class ProjectHView {
           <strong>Monday</strong><span class="project-h-connect"></span>
         </button>
       </div>
+      <div class="project-h-cinematic" hidden><h2 id="project-h-seven-lights"></h2><p class="project-h-convergence-copy"></p></div>
       <article class="project-h-intelligence" hidden aria-labelledby="project-h-philosophy">
         <div class="project-h-philosophy-copy">
           <p class="project-h-mark">MSxAI</p>
@@ -53,7 +54,7 @@ export class ProjectHView {
     this.philosophy = this.element.querySelector("#project-h-philosophy")!;
     this.core.addEventListener("click", () => {
       if (this.phase !== "observation" || this.element.hidden) return;
-      this.setPhase("convergence");
+      this.setPhase("awakening");
       this.element.querySelector<HTMLButtonElement>("[data-project-h=return]")!.focus({preventScroll:true});
       if (!actions.activate()) this.setPhase("intelligence");
     });
@@ -82,8 +83,11 @@ export class ProjectHView {
     this.element.dataset.phase = phase;
     this.element.querySelector<HTMLElement>(".project-h-observation")!.hidden = phase !== "observation";
     this.element.querySelector<HTMLElement>(".project-h-intelligence")!.hidden = phase !== "intelligence";
+    const cinematic = this.element.querySelector<HTMLElement>(".project-h-cinematic")!;
+    cinematic.hidden = phase !== "awakening" && phase !== "seven-lights" && phase !== "convergence";
+    cinematic.querySelector<HTMLElement>(".project-h-convergence-copy")!.hidden = phase !== "convergence";
     this.core.disabled = phase !== "observation";
-    this.element.setAttribute("aria-labelledby", phase === "intelligence" ? this.philosophy.id : this.heading.id);
+    this.element.setAttribute("aria-labelledby", phase === "intelligence" ? this.philosophy.id : cinematic.hidden ? this.heading.id : "project-h-seven-lights");
     this.updateReturn();
   }
   private updateReturn() {
@@ -94,6 +98,8 @@ export class ProjectHView {
     this.element.lang = locale;
     const copy = PROJECT_H_COPY[locale];
     this.heading.textContent = copy.title;
+    this.element.querySelector("#project-h-seven-lights")!.textContent = copy.sevenLights;
+    this.element.querySelector(".project-h-convergence-copy")!.textContent = copy.convergence;
     this.philosophy.textContent = copy.philosophy;
     this.element.querySelector(".project-h-invitation")!.textContent = copy.invitation;
     this.element.querySelector(".project-h-connect")!.textContent = copy.connect;

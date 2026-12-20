@@ -27,8 +27,14 @@ test("production visual journey, responsive bilingual copy and return", async ({
   await capture("desktop-observation");
   await page.locator(activate).screenshot({path:info.outputPath("monday-core.png")});
   await page.locator(activate).click();
+  await expect(page.locator(destination)).toHaveAttribute("data-phase", "awakening");
+  await page.waitForTimeout(750);
+  await capture("awakening");
+  await expect(page.locator(destination)).toHaveAttribute("data-phase", "seven-lights");
+  await page.waitForTimeout(1000);
+  await capture("seven-lights-peak");
   await expect(page.locator(destination)).toHaveAttribute("data-phase", "convergence");
-  await page.waitForTimeout(650);
+  await page.waitForTimeout(600);
   await capture("convergence");
   await expect(page.locator(destination)).toHaveAttribute("data-phase", "passage");
   await page.waitForTimeout(650);
@@ -90,7 +96,7 @@ test("mobile touch and context loss preserve the activation boundary", async ({ 
     const page = await context.newPage();
     await enter(page);
     await page.locator(activate).tap();
-    await expect(page.locator(destination)).toHaveAttribute("data-phase","convergence");
+    await expect(page.locator(destination)).toHaveAttribute("data-phase","awakening");
     await page.locator("canvas").evaluate(element => {
       const extension = (element as HTMLCanvasElement).getContext("webgl2")?.getExtension("WEBGL_lose_context");
       if (!extension) throw Error("Context loss extension unavailable");
@@ -144,7 +150,7 @@ test("Monday shortcut shows the ecosystem journey and restores Landing in every 
     await capture(`arrival-${width}x${height}`);
     if (width===1440) {
       await page.locator(activate).click();
-      await expect(page.locator(destination)).toHaveAttribute("data-phase","convergence");
+      await expect(page.locator(destination)).toHaveAttribute("data-phase","awakening");
       await page.keyboard.press("Escape");
       await expect(page.locator(destination)).toHaveAttribute("data-phase","observation");
     }
@@ -181,5 +187,23 @@ test("Monday shortcut reduced motion and no WebGL preserve deliberate activation
     await expect(page.locator(activate)).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(shortcut).toBeFocused();
+  }
+});
+
+
+test("Seven Lights is composed in portrait and short landscape", async ({ page }, info) => {
+  await enter(page);
+  for (const [width,height] of [[1280,800], [390,844], [375,667], [844,390]]) {
+    await page.setViewportSize({width,height});
+    await page.locator('[data-project-h-locale="th"]').click();
+    await page.locator(activate).click();
+    await expect(page.locator(destination)).toHaveAttribute("data-phase", "seven-lights");
+    await expect(page.locator("#project-h-seven-lights")).toHaveText("มณีเจ็ดแสง");
+    await expect(page.locator(back)).toBeInViewport({ratio:.99});
+    await page.waitForTimeout(1000);
+    await page.screenshot({path:info.outputPath(`seven-lights-${width}x${height}.png`)});
+    await page.keyboard.press("Escape");
+    await expect(page.locator(activate)).toBeFocused();
+    await expect(page.locator(destination)).toHaveAttribute("data-phase", "observation");
   }
 });

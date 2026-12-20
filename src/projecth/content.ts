@@ -1,9 +1,10 @@
-export type ProjectHPhase = "observation" | "convergence" | "passage" | "intelligence";
+export type ProjectHPhase = "observation" | "awakening" | "seven-lights" | "convergence" | "passage" | "intelligence";
 
 export const PROJECT_H_COPY = {
   en: {
     visit: "Visit Project H × Monday Story", title: "The Constellation of Intelligence",
     invitation: "Observe the structure. Discover the meaning.", connect: "Touch to connect",
+    sevenLights: "The Seven Lights", convergence: "The seven lights converge. The choice remains human.",
     return: "Return to Living Ecosystem", landing: "Return to Story World", observation: "Return to Observation",
     proposal: "Proposed Automation Philosophy", philosophy: "Agency-Preserving Automation",
     principles: ["Automate the complexity.", "Delegate the reasoning.", "Preserve the meaning.", "Retain human agency."],
@@ -11,6 +12,7 @@ export const PROJECT_H_COPY = {
   th: {
     visit: "เยี่ยมชมเรื่องราว Project H × Monday", title: "กลุ่มดาวแห่งปัญญา",
     invitation: "สังเกตโครงสร้าง ค้นพบความหมาย", connect: "แตะเพื่อเชื่อมโยง",
+    sevenLights: "มณีเจ็ดแสง", convergence: "แสงทั้งเจ็ดหลอมรวมกัน แต่การเลือกยังเป็นของมนุษย์",
     return: "กลับสู่ระบบนิเวศ", landing: "กลับสู่โลกเรื่องเล่า", observation: "กลับสู่สนามแห่งการสังเกต",
     proposal: "แนวคิดการทำงานอัตโนมัติที่เสนอ",
     philosophy: "การทำงานอัตโนมัติที่รักษาอำนาจในการตัดสินใจของมนุษย์",

@@ -1,5 +1,11 @@
 import * as THREE from "three";
 import { waveFigures, type ProjectHPhase } from "./content";
+import { SevenLights } from "./SevenLights";
+
+const AWAKEN_END = 1100;
+const LIGHTS_END = 2950;
+const CONVERGENCE_END = 4250;
+const PASSAGE_END = 5750;
 
 const smooth = (x: number) => { const t = THREE.MathUtils.clamp(x,0,1); return t*t*(3-2*t); };
 const GOLD = new THREE.Color("#ffdc8b");
@@ -44,12 +50,13 @@ void main(){float r=length(gl_PointCoord-.5)*2.; float halo=exp(-r*r*5.)*.24; fl
 const coreFragment = `
 varying vec2 vUv; uniform float strength, opacity;
 void main(){vec2 p=(vUv-.5)*2.; float r=length(p); float a=atan(p.y,p.x);
-float halo=exp(-r*r*8.)*.29;
+float halo=exp(-r*r*(8.-strength*2.4))*(.29+strength*.09);
 float membrane=exp(-pow((r-.31-.023*sin(a*5.)) * 27.,2.))*.57;
 float filament=exp(-pow((p.x-.14*sin(p.y*16.)+.04)*24.,2.))*exp(-p.y*p.y*19.)*.55;
 float nucleus=exp(-r*r*78.)*.88;
 float alpha=(halo+membrane+filament+nucleus)*opacity*(1.-smoothstep(.70,1.,r));
 vec3 color=mix(vec3(.97,.48,.08),vec3(1.,.94,.72),clamp(nucleus+membrane*.65+strength*.2,0.,1.));
+color=mix(color,vec3(1.,.98,.88),smoothstep(.15,.95,strength)*.70);
 gl_FragColor=vec4(color,alpha);}`;
 
 function pointsMaterial() {
@@ -82,6 +89,7 @@ export class ProjectHPresentation {
   private readonly core = new THREE.Mesh(new THREE.PlaneGeometry(3.9,3.9),this.coreMaterial);
   private readonly stars = new THREE.Points(this.starGeometry,this.starMaterial);
   private readonly nodes = new THREE.Points(this.waveGeometry,this.waveMaterial);
+  private readonly sevenLights = new SevenLights();
   private aspect = 0;
   private start?: number;
   private final = false;
@@ -90,7 +98,7 @@ export class ProjectHPresentation {
   constructor() {
     this.sky.frustumCulled=false; this.sky.renderOrder=-10;
     this.lines.frustumCulled=false; this.nodes.frustumCulled=false; this.stars.frustumCulled=false;
-    this.field.add(this.lines,this.nodes); this.scene.add(this.sky,this.stars,this.field,this.core);
+    this.field.add(this.lines,this.nodes); this.scene.add(this.sky,this.stars,this.field,this.core,this.sevenLights.group);
     const positions=this.starGeometry.getAttribute("position"), colors=this.starGeometry.getAttribute("tint"), radii=this.starGeometry.getAttribute("radius");
     let seed=92;
     const random=()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296;};
@@ -128,11 +136,15 @@ export class ProjectHPresentation {
     const aspect=width/height;
     if(aspect!==this.aspect)this.layout(aspect);
     const elapsed=this.start===undefined?0:Math.max(0,now-this.start);
-    if(this.start!==undefined&&(reduced||elapsed>=4150))this.final=true;
-    const g=this.final?1:smooth(elapsed/1450);
-    const t=this.final?1:THREE.MathUtils.clamp((elapsed-1450)/2000,0,1);
-    const a=this.final?1:smooth((elapsed-3050)/1100);
-    this.phase=this.final?"intelligence":this.start===undefined?"observation":elapsed<1450?"convergence":"passage";
+    if (this.start !== undefined && (reduced || elapsed >= PASSAGE_END)) this.final = true;
+    const awakening = this.final ? 1 : smooth(elapsed / AWAKEN_END);
+    const transmission = this.final ? 1 : THREE.MathUtils.clamp((elapsed - AWAKEN_END) / (LIGHTS_END - AWAKEN_END), 0, 1);
+    const convergence = this.final ? 1 : THREE.MathUtils.clamp((elapsed - LIGHTS_END) / (CONVERGENCE_END - LIGHTS_END), 0, 1);
+    const g = this.final ? 1 : smooth(convergence) * .82 + awakening * .10 + transmission * .08;
+    const t = this.final ? 1 : THREE.MathUtils.clamp((elapsed - CONVERGENCE_END) / (PASSAGE_END - CONVERGENCE_END), 0, 1);
+    const a = this.final ? 1 : smooth((t - .60) / .40);
+    this.phase = this.final ? "intelligence" : this.start === undefined ? "observation" : elapsed < AWAKEN_END ? "awakening" : elapsed < LIGHTS_END ? "seven-lights" : elapsed < CONVERGENCE_END ? "convergence" : "passage";
+    this.sevenLights.update(awakening, transmission, convergence, aspect, dpr, elapsed);
     this.camera.position.set(0,0,16-13*smooth(t)); this.camera.lookAt(0,0,0);
     this.field.scale.setScalar(1-.97*g); this.field.rotation.z=.16*g;
     this.field.visible=!this.final&&t<.25;
@@ -141,14 +153,14 @@ export class ProjectHPresentation {
     const fade=1-smooth(t/.8);
     this.starMaterial.uniforms.pixelRatio.value=dpr; this.starMaterial.uniforms.opacity.value=.8*fade;
     this.waveMaterial.uniforms.pixelRatio.value=dpr;this.waveMaterial.uniforms.warmth.value=g;
-    this.waveMaterial.uniforms.opacity.value=1-smooth(t/.25);
-    this.lineMaterial.color.setRGB(1,1,1).lerp(GOLD,g*.6);this.lineMaterial.opacity=.68*(1-smooth(t/.25));
-    this.core.scale.setScalar((aspect<.85?.74:1)*(1+g*.28+t*1.8));
+    this.waveMaterial.uniforms.opacity.value=(1-smooth(t/.25))*(1-.43*awakening);
+    this.lineMaterial.color.setRGB(1,1,1).lerp(GOLD,g*.6);this.lineMaterial.opacity=.68*(1-smooth(t/.25))*(1-.48*awakening);
+    this.core.scale.setScalar((aspect<.85?.74:1)*(1+awakening*.12+g*.50+t*1.8));
     this.coreMaterial.uniforms.strength.value=g;this.coreMaterial.uniforms.opacity.value=fade;
     this.skyMaterial.uniforms.gather.value=g;
     this.skyMaterial.uniforms.travel.value=t;this.skyMaterial.uniforms.arrival.value=a;this.skyMaterial.uniforms.aspect.value=aspect;
     return {phase:this.phase,moving:this.start!==undefined&&!this.final};
   }
-  get inspection(){return {phase:this.phase,particles:442,transitioning:this.start!==undefined&&!this.final};}
-  dispose(){this.scene.traverse(o=>{const mesh=o as THREE.Mesh;mesh.geometry?.dispose();(mesh.material as THREE.Material|undefined)?.dispose();});this.scene.clear();}
+  get inspection(){return {phase:this.phase,particles:442,sevenLights:this.sevenLights.inspection,transitioning:this.start!==undefined&&!this.final};}
+  dispose(){this.sevenLights.dispose();this.scene.traverse(o=>{const mesh=o as THREE.Mesh;mesh.geometry?.dispose();(mesh.material as THREE.Material|undefined)?.dispose();});this.scene.clear();}
 }

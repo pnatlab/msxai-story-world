@@ -124,3 +124,37 @@
     transform: translate(-50%, calc(-100% - 24px));
   }
 }
+
+/* The names and forms of the observation lights belong to the scene itself. */
+.project-h-cinematic {
+  position: absolute;
+  bottom: max(3.5%, 18px);
+  left: 5%;
+  right: 5%;
+  text-align: center;
+  pointer-events: none;
+  color: #fff1d1;
+  text-shadow: 0 2px 18px #060e20;
+}
+.project-h-cinematic h2 {
+  margin: 0;
+  font-size: clamp(1.1rem, 2.2vw, 1.8rem);
+  font-weight: 400;
+  letter-spacing: .055em;
+}
+.project-h-cinematic p {
+  margin: .45rem auto 0;
+  font-size: clamp(.78rem, 1.2vw, 1rem);
+  line-height: 1.55;
+  max-width: 36rem;
+  color: #f4d8a2;
+}
+@media (max-width: 680px) {
+  .project-h-cinematic { bottom: 5%; }
+  .project-h-cinematic h2 { font-size: 1.3rem; }
+}
+@media (max-height: 500px) and (min-width: 681px) {
+  .project-h-cinematic { bottom: 3%; }
+  .project-h-cinematic h2 { font-size: 1rem; }
+  .project-h-cinematic p { margin-top: .2rem; }
+}

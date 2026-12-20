@@ -409,7 +409,7 @@ export class StoryScene {
     visit.activated = true;
     const immediate = !this.projectH || this.contextLost || this.reducedMotion || !this.active;
     this.projectH?.activate(performance.now(), immediate);
-    visit.phase = immediate ? "intelligence" : "convergence";
+    visit.phase = immediate ? "intelligence" : "awakening";
     this.requestRender();
     return !immediate;
   }
