@@ -9,6 +9,8 @@ import "./styles/lli.css";
 import "./styles/quiet-boot.css";
 import "./styles/project-h.css";
 import "./styles/global-navigation.css";
+import "./styles/mhb-product.css";
+import { MhbProductView } from "./mhb/MhbProductView";
 import { mountGlobalNavigation, localizeGlobalNavigation, type GlobalDestination } from "./ui/GlobalNavigation";
 import { ProjectHView } from "./projecth/ProjectHView";
 import { QuietBoot } from "./cognitive/QuietBoot";
@@ -91,9 +93,11 @@ let requestedReturnFocus: HTMLButtonElement | null = null;
 let mindhomeReturnToLanding = false;
 let mssReturnToLanding = false;
 let opening: FoundationalOpening;
+let mhbOrigin: HTMLButtonElement | undefined;
 
 const overlay = new StoryOverlay(STORY_WORLD_V0_1, {
   enterEcosystem: () => { nutuensaiJourney.reset(); feedback(ecosystem.enter()); },
+  openMhb,
   startMindHomeStory: startMindHomeStory,
   startMssStory,
   startMondayStory,
@@ -137,6 +141,7 @@ const ecosystemView = new LivingEcosystemView(STORY_WORLD_V0_1, {
   exit: () => { if (projectHJourneyActive) { cancelMondayJourney(); return; } cancelNutuensaiJourney(false); nutuensaiJourney.reset(); feedback(ecosystem.exit()); },
   closeList: () => { feedback(ecosystem.setListOpen(false)); },
   project: (id) => scene?.projectNode(id),
+  visitMhb: openMhb,
   visitNts: () => enterNts(),
   visitMindHome: () => { void enterMindHome(); },
   visitMss: enterMss,
@@ -209,13 +214,19 @@ const boot = new QuietBoot({
   },
 });
 stage.append(boot.element);
+const mhbView = new MhbProductView({
+  back: () => closeMhb(true),
+  locale: locale => localeController.setLocale(locale),
+  creator: trigger => overlay.openCreator(trigger),
+});
+stage.append(mhbView.element);
 
 // Each presentation supplies a header; the same two controls use one application contract.
 const worldNavigation = mountGlobalNavigation(overlay.element.querySelector(".story-header .language-switch")!, navigateGlobally);
 for (const [view, selector] of [
   [ntsView, '.nts-tools [data-nts="en"]'], [mindhomeView, ".mindhome-languages"],
   [mssView, ".mss-languages"], [lliView, ".lli-locale"],
-  [projectHView, ".project-h-locales"], [boot, ".quiet-boot__language"],
+  [mhbView, ".mhb-language"], [projectHView, ".project-h-locales"], [boot, ".quiet-boot__language"],
 ] as const) mountGlobalNavigation(view.element.querySelector(selector)!, navigateGlobally);
 overlay.element.querySelector(".wordmark")!.addEventListener("click", () => navigateGlobally("home"));
 
@@ -370,12 +381,37 @@ function enterNts(fromShortcut = false): void {
 }
 
 function refreshSceneActivity(): void {
-  scene?.setActive(visible && (!boot.active || boot.transitioning) && (projectHActive || lliActive || mssActive || mindhomeState.active || nts.active || !(ecosystem.getState().open ? ecosystem.getState().listOpen : controller.getState().storyListOpen)));
+  scene?.setActive(!mhbOrigin && visible && (!boot.active || boot.transitioning) && (projectHActive || lliActive || mssActive || mindhomeState.active || nts.active || !(ecosystem.getState().open ? ecosystem.getState().listOpen : controller.getState().storyListOpen)));
+}
+
+function openMhb(trigger: HTMLButtonElement): void {
+  const overview = ecosystem.getState();
+  if (destroyed || mhbOrigin || overlay.element.inert || overlay.element.hidden) return;
+  if (overview.open ? overview.selectedNodeId !== "mhb" : !canStartFromLanding()) return;
+  mhbOrigin = trigger;
+  overlay.element.inert = overlay.element.hidden = true;
+  stage.classList.add("is-mhb");
+  refreshSceneActivity();
+  mhbView.open();
+}
+
+function closeMhb(restoreFocus: boolean): void {
+  if (!mhbOrigin) return;
+  const trigger = mhbOrigin;
+  mhbOrigin = undefined;
+  mhbView.close();
+  stage.classList.remove("is-mhb");
+  overlay.element.inert = overlay.element.hidden = false;
+  if (restoreFocus) {
+    refreshSceneActivity();
+    trigger.focus({ preventScroll: true });
+    trigger.scrollIntoView({ block: "nearest" });
+  }
 }
 
 function canStartFromLanding(): boolean {
   const state = controller.getState();
-  return !destroyed && !boot.active && !lliActive && !projectHActive && !projectHJourneyActive && !mssActive && !mindhomeState.active && !nts.active
+  return !destroyed && !mhbOrigin && !boot.active && !lliActive && !projectHActive && !projectHJourneyActive && !mssActive && !mindhomeState.active && !nts.active
     && !nutuensaiJourney.active && !ecosystem.getState().open && state.entryOpen && !state.aboutOpen;
 }
 
@@ -642,7 +678,7 @@ const stopVisibilityObserver = observeDocumentVisibility((nextVisible) => {
   if (nextVisible) advanceNutuensaiJourney();
   if (nextVisible) advanceNts();
 });
-const unsubscribeLocale = localeController.subscribe((locale) => { overlay.setLocale(locale); ecosystemView.setLocale(locale); ntsView.setLocale(locale); mindhomeView.setLocale(locale); mssView.setLocale(locale); lliView.setLocale(locale); projectHView.setLocale(locale); boot.setLocale(locale); opening.setLocale(locale); localizeGlobalNavigation(stage, locale); });
+const unsubscribeLocale = localeController.subscribe((locale) => { overlay.setLocale(locale); mhbView.setLocale(locale); ecosystemView.setLocale(locale); ntsView.setLocale(locale); mindhomeView.setLocale(locale); mssView.setLocale(locale); lliView.setLocale(locale); projectHView.setLocale(locale); boot.setLocale(locale); opening.setLocale(locale); localizeGlobalNavigation(stage, locale); });
 
 /** Explicit destinations share cleanup with local Return, but ignore entry provenance. */
 function navigateGlobally(destination: GlobalDestination): void {
@@ -660,6 +696,7 @@ function navigateGlobally(destination: GlobalDestination): void {
 
     // Keep the ecosystem mounted while destination-owned resources are released.
     mindhomeReturnToLanding = mssReturnToLanding = lliReturnToLanding = projectHReturnToLanding = false;
+    closeMhb(destination === "ecosystem" && ecosystem.getState().open);
     if (projectHActive) returnFromProjectH();
     if (lliActive) returnFromLli();
     if (mssActive) returnFromMss();
@@ -702,6 +739,12 @@ const onKeyDown = (event: KeyboardEvent): void => {
   if (overlay.isCreatorOpen()) {
     event.preventDefault(); event.stopImmediatePropagation();
     overlay.closeCreator();
+    return;
+  }
+  if (mhbOrigin) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    closeMhb(true);
     return;
   }
   if (boot.active) {
@@ -760,6 +803,7 @@ function destroy(): void {
   lliView.close();
   projectHView.close();
   boot.close();
+  mhbView.close();
   opening.dispose();
   unsubscribe();
   unsubscribeEcosystem();

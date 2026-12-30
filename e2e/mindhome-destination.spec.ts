@@ -108,7 +108,7 @@ test("Thai landing shortcut fits mobile, opens in the shared locale, and Escape 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await page.locator('[data-locale="th"]').click();
+  await page.locator('.story-header [data-locale="th"]').click();
   const ntsShortcut = page.locator('.entry-card [data-nutuensai-entry="home"]');
   const mindhomeShortcut = page.locator('.entry-card [data-action="mindhome-story"]');
   await expect(ntsShortcut).toHaveText("เรื่องราว NuTuenSai");
@@ -130,7 +130,7 @@ test("Thai landing shortcut fits mobile, opens in the shared locale, and Escape 
   expect((await inspect(page)).mindhome).toMatchObject({ transitionActive: false, effectActive: false });
   await page.keyboard.press("Escape");
   await expect(root(page)).toBeHidden(); await expect(mindhomeShortcut).toBeFocused();
-  await expect(page.locator('[data-locale="th"]')).toHaveClass(/is-active/);
+  await expect(page.locator('.story-header [data-locale="th"]')).toHaveClass(/is-active/);
 });
 
 test("editorial footer reuses Living Ecosystem copy and stays static across conditions and invitation", async ({ page }, info) => {

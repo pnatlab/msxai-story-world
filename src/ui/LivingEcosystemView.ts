@@ -1,3 +1,4 @@
+import { MHB_COPY } from "../mhb/content";
 import { localizedBeat, localizedNode, UI_COPY, NUTUENSAI_JOURNEY_COPY } from "../i18n";
 import type { NutuensaiJourneyState } from "../story/nutuensaiStoryJourney";
 import type { Locale } from "../story/localeState";
@@ -21,6 +22,7 @@ export class LivingEcosystemView {
   constructor(private readonly world: StoryWorldDefinition, private readonly actions: {
     select: (id?: string) => void; exit: () => void; closeList: () => void;
     project: (id: string) => { x: number; y: number; visible: boolean } | undefined;
+    visitMhb: (trigger: HTMLButtonElement) => void;
     visitNts: () => void;
     visitMindHome: () => void;
     visitMss: () => void;
@@ -50,6 +52,13 @@ export class LivingEcosystemView {
     this.element.querySelector('[data-ecosystem="close-list"]')!.addEventListener("click", actions.closeList);
     const status = document.createElement("p"); status.className = "ecosystem-journey-status"; status.setAttribute("role", "status"); status.hidden = true;
     this.element.querySelector(".ecosystem-heading")!.append(status);
+    const mhb = document.createElement("button");
+    mhb.type = "button";
+    mhb.className = "quiet-button mhb-entry";
+    mhb.dataset.ecosystem = "visit-mhb";
+    mhb.hidden = true;
+    mhb.addEventListener("click", () => actions.visitMhb(mhb));
+    this.element.querySelector(".ecosystem-description")!.after(mhb);
     const visit = document.createElement("button"); visit.type = "button"; visit.className = "quiet-button"; visit.dataset.ecosystem = "visit-nts"; visit.hidden = true;
     visit.addEventListener("click", actions.visitNts); this.element.querySelector(".ecosystem-description")!.after(visit);
     const mindhome = document.createElement("button"); mindhome.type = "button"; mindhome.className = "quiet-button"; mindhome.dataset.ecosystem = "visit-mindhome"; mindhome.hidden = true;
@@ -167,6 +176,9 @@ export class LivingEcosystemView {
     detail.hidden = !node;
     const publicProject = detail.querySelector<HTMLElement>(".mhb-public-project")!;
     publicProject.hidden = node?.id !== "mhb";
+    const mhb = detail.querySelector<HTMLButtonElement>('[data-ecosystem="visit-mhb"]')!;
+    mhb.hidden = publicProject.hidden;
+    mhb.textContent = MHB_COPY[this.locale].visit;
     const projectCopy = UI_COPY[this.locale];
     publicProject.querySelector("h3")!.textContent = projectCopy.exploreProject;
     publicProject.querySelector(".mhb-public-project__description")!.textContent = projectCopy.projectDescription;

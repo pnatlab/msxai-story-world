@@ -1,3 +1,5 @@
+import { MHB_COPY } from "../mhb/content";
+import mhbMark from "../assets/product-marks/mhb.png";
 import { cognitiveMark, QUIET_BOOT_COPY } from "../cognitive/QuietBoot";
 import uranus from "../cognitive/uranus.svg";
 import type { StoryState } from "../story/storyState";
@@ -9,6 +11,7 @@ import { FOUNDATIONAL_ATTRIBUTION, FOUNDATIONAL_QUOTE } from "./foundationalOpen
 import type { NutuensaiStorySource } from "../story/nutuensaiStoryJourney";
 
 export interface OverlayActions {
+  readonly openMhb: (trigger: HTMLButtonElement) => void;
   readonly enterEcosystem: () => void;
   readonly startMindHomeStory: (trigger: HTMLButtonElement) => void;
   readonly runCognitiveOs: (trigger: HTMLButtonElement) => void;
@@ -102,6 +105,9 @@ export class StoryOverlay {
         <button class="primary-button" type="button" data-action="begin" data-copy="begin"></button>
         <button class="quiet-button" type="button" data-action="free" data-copy="free"></button>
         <button class="quiet-button" type="button" data-action="living-ecosystem"></button>
+        <button class="quiet-button mhb-entry" type="button" data-action="mhb-product">
+          <img src="${mhbMark}" width="22" height="22" alt=""><span></span>
+        </button>
       </div>
       <button class="cognitive-entry" type="button" data-action="cognitive-os">${cognitiveMark}<span data-os-entry-label></span><span aria-hidden="true">→</span></button>
       <div class="entry-card__story-shortcuts">
@@ -191,11 +197,14 @@ export class StoryOverlay {
     }
     if (fallbackMessage) {
       const controls = this.storyList.element.querySelector(".story-list__actions")!;
+      this.storyList.element.querySelector(".story-list__current")!.append(
+        this.entry.querySelector('[data-action="mhb-product"]')!.cloneNode(true)
+      );
       for (const action of ["cognitive-os", "lli-story", "monday-story"]) {
         controls.append(this.entry.querySelector(`[data-action="${action}"]`)!.cloneNode(true));
       }
     }
-    for (const [selector, start] of [["cognitive-os", actions.runCognitiveOs], ["lli-story", actions.startLliStory], ["monday-story", actions.startMondayStory]] as const) {
+    for (const [selector, start] of [["mhb-product", actions.openMhb], ["cognitive-os", actions.runCognitiveOs], ["lli-story", actions.startLliStory], ["monday-story", actions.startMondayStory]] as const) {
       this.element.querySelectorAll<HTMLButtonElement>(`[data-action="${selector}"]`).forEach(button =>
         button.addEventListener("click", () => start(button)));
     }
@@ -248,6 +257,7 @@ export class StoryOverlay {
 
   public closeCreator(): void {
     if (this.creator.open) this.creator.close();
+    this.onCreatorClosed();
   }
 
   public setAboutReplaySuspended(suspended: boolean): void {
@@ -328,6 +338,9 @@ export class StoryOverlay {
     this.element.querySelectorAll('[data-action="living-ecosystem"]').forEach((button) => { button.textContent = copy.livingEcosystem; });
     this.element.querySelectorAll('[data-action="nutuensai-story"]').forEach(button => { button.textContent = copy.nutuensaiStory; });
     this.element.querySelector<HTMLButtonElement>('[data-action="mindhome-story"]')!.textContent = copy.mindhomeStory;
+    this.element.querySelectorAll('[data-action="mhb-product"] span').forEach(label => {
+      label.textContent = MHB_COPY[this.locale].entry;
+    });
     const cognitive = QUIET_BOOT_COPY[this.locale];
     this.element.querySelectorAll("[data-os-entry-label]").forEach(label => { label.textContent = cognitive.run; });
     this.element.querySelectorAll('[data-action="lli-story"]').forEach(button => { button.textContent = cognitive.lli; });
@@ -377,11 +390,13 @@ export class StoryOverlay {
     this.element.querySelector<HTMLElement>('[data-copy-label="storyControls"]')!.setAttribute("aria-label", copy.storyControls);
     this.element.querySelector<HTMLElement>('[data-copy-label="conceptAnchors"]')!.setAttribute("aria-label", copy.conceptAnchors);
     this.element.querySelector<HTMLElement>('[data-copy-label="language"]')!.setAttribute("aria-label", copy.language);
+    this.creator.querySelector(".language-switch")!.setAttribute("aria-label", copy.language);
     this.element.querySelector<HTMLButtonElement>('[data-action="close-about"]')!.setAttribute("aria-label", copy.closeAbout);
     this.creator.querySelector<HTMLButtonElement>("[data-action='close-creator']")!.setAttribute("aria-label", copy.closeCreator);
     this.creator.querySelector<HTMLButtonElement>("[data-action='copy-creator-email']")!.textContent = creatorCopy.copyEmail;
     this.renderSoundControl();
-    this.element.querySelectorAll<HTMLButtonElement>("[data-locale]").forEach((button) => {
+    const languageButtons = this.element.querySelectorAll<HTMLButtonElement>(".story-header [data-locale]");
+    [...languageButtons, ...this.creator.querySelectorAll<HTMLButtonElement>("[data-locale]")].forEach(button => {
       const active = button.dataset.locale === this.locale;
       button.setAttribute("aria-pressed", String(active));
       button.classList.toggle("is-active", active);
@@ -493,8 +508,10 @@ export class StoryOverlay {
     button.setAttribute("aria-label", enabled ? copy.turnSoundOff : copy.turnSoundOn);
   }
 
-  private openCreator(trigger: HTMLButtonElement): void {
+  public openCreator(trigger: HTMLButtonElement): void {
     if (this.creatorOpen) return;
+    // The modal must be outside the suspended world while a product is open.
+    if (this.element.hidden) trigger.closest("article")?.append(this.creator);
     this.creatorTrigger = trigger;
     this.creatorOpen = true;
     this.copyFeedback = undefined;
@@ -504,8 +521,9 @@ export class StoryOverlay {
   }
 
   private onCreatorClosed(): void {
-    if (!this.creatorOpen) return;
+    if (!this.creatorOpen || this.creator.open) return;
     this.creatorOpen = false;
+    if (this.creator.parentElement !== this.element) this.element.append(this.creator);
     if (this.copyFeedbackTimer) clearTimeout(this.copyFeedbackTimer);
     this.copyFeedbackTimer = undefined;
     this.copyFeedback = undefined;
